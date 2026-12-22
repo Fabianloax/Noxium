@@ -1,0 +1,111 @@
+<Window x:Class="Noxium.ClearDataWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Noxium"
+        Title="Noxium" Width="580" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        FontFamily="{DynamicResource BodyFont}" Foreground="{DynamicResource Text}"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <Style x:Key="NoxCheck" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="FontFamily" Value="{DynamicResource BodyFont}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Grid Background="Transparent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="Box" Width="18" Height="18" CornerRadius="5" Background="{DynamicResource Panel}"
+                                    BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.5" VerticalAlignment="Top" Margin="0,1,0,0">
+                                <local:Icon x:Name="Tick" Glyph="Check" Width="12" Height="12" StrokeThickness="2.8"
+                                            Stroke="{DynamicResource AccentText}" Visibility="Collapsed"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ContentPresenter Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBorder}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="Card" Margin="20,16,20,24" Background="{DynamicResource Panel}"
+            BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="10"
+            Padding="22,20,22,18" MouseLeftButtonDown="Card_MouseLeftButtonDown">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.20" Color="Black"/>
+        </Border.Effect>
+        <StackPanel>
+            <TextBlock Text="Clear browsing data" FontFamily="{DynamicResource UiFont}" FontWeight="SemiBold" FontSize="16"/>
+            <TextBlock Text="Choose what Noxium should forget. Nothing is synced anywhere — this only touches files on this PC."
+                       Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,5,0,16"/>
+
+            <CheckBox x:Name="CbHistory" Style="{StaticResource NoxCheck}" IsChecked="True" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Browsing history" FontSize="13" Foreground="{DynamicResource Text}"/>
+                    <TextBlock Text="Pages you've visited and the suggestions that come from them." FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,1,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="CbCookies" Style="{StaticResource NoxCheck}" IsChecked="True" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Cookies and site data" FontSize="13" Foreground="{DynamicResource Text}"/>
+                    <TextBlock Text="Signs you out of sites. Spaces that aren't open right now are wiped from disk." FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,1,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="CbCache" Style="{StaticResource NoxCheck}" IsChecked="True" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Cached files" FontSize="13" Foreground="{DynamicResource Text}"/>
+                    <TextBlock Text="Images and scripts kept on disk to load pages faster." FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,1,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </CheckBox>
+            <Border Height="1" Background="{DynamicResource Border}" Margin="0,2,0,12"/>
+            <CheckBox x:Name="CbBookmarks" Style="{StaticResource NoxCheck}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Bookmarks" FontSize="13" Foreground="{DynamicResource Text}"/>
+                    <TextBlock Text="Saved links and the bookmarks bar." FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,1,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="CbNotes" Style="{StaticResource NoxCheck}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Notes" FontSize="13" Foreground="{DynamicResource Text}"/>
+                    <TextBlock Text="Every note you've written in the Notes panel." FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,1,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="CbDownloads" Style="{StaticResource NoxCheck}">
+                <StackPanel>
+                    <TextBlock Text="Download list" FontSize="13" Foreground="{DynamicResource Text}"/>
+                    <TextBlock Text="The list in Downloads. Files already saved to your folder are kept." FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,1,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </CheckBox>
+
+            <TextBlock x:Name="StatusText" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap"
+                       Margin="0,16,0,0" Visibility="Collapsed"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                <Button x:Name="CancelBtn" Content="Cancel" Style="{StaticResource GhostBtn}" MinWidth="88" Click="Cancel_Click"/>
+                <Button x:Name="ClearBtn" Content="Clear data" Style="{StaticResource DangerBtn}" MinWidth="112" Margin="10,0,0,0" Click="Clear_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

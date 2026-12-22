@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-motion="full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Welcome to Noxium</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/setup.css">
+</head>
+<body class="setup">
+
+<div class="sky" aria-hidden="true">
+  <div class="sky-base"></div>
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+  <div class="glow glow-c"></div>
+  <div class="sky-grid"></div>
+  <div class="sky-grain"></div>
+</div>
+
+<div class="page">
+  <header class="topline">
+    <span class="brandmark" aria-label="Noxium">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="21" height="21" rx="6.2" fill="#3551D2"/>
+        <path d="M12 5.6v12.8M6.46 8.8l11.08 6.4M17.54 8.8 6.46 15.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <span class="word">Noxium</span>
+    </span>
+    <span class="top-chip"><span class="chip-dot" aria-hidden="true"></span>On this device only</span>
+  </header>
+
+  <main class="layout">
+    <section class="intro" aria-labelledby="heroTitle">
+      <div class="orb" aria-hidden="true">
+        <div class="orb-ring ring-outer"></div>
+        <div class="orb-ring ring-inner"></div>
+        <div class="orb-sat"></div>
+        <div class="orb-mark">
+          <svg viewBox="0 0 64 64" fill="none">
+            <rect x="2" y="2" width="60" height="60" rx="18" fill="#3551D2"/>
+            <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#orbSheen)"/>
+            <path d="M32 14v36M15.2 23.5l33.6 17M48.8 23.5 15.2 41" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="orbSheen" x1="8" y1="4" x2="54" y2="62" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#fff" stop-opacity=".26"/>
+                <stop offset=".48" stop-color="#fff" stop-opacity="0"/>
+                <stop offset="1" stop-color="#0B1020" stop-opacity=".24"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+      </div>
+
+      <div class="intro-copy">
+        <span class="eyebrow" id="heroEyebrow">First run &nbsp;·&nbsp; Noxium</span>
+        <h1 id="heroTitle">A quieter place to browse.</h1>
+        <p id="heroText">Noxium keeps the window light, the page first, and your data on this PC. Bring over bookmarks from another browser, or start with a clean slate.</p>
+      </div>
+
+      <ul class="points" aria-label="What to expect">
+        <li>
+          <span class="point-ico" data-icon="zap" aria-hidden="true"></span>
+          <span><b>Light by design</b><small>One compact toolbar. Nothing between you and the page.</small></span>
+        </li>
+        <li>
+          <span class="point-ico" data-icon="shield" aria-hidden="true"></span>
+          <span><b>Private by default</b><small>Trackers are blocked. No account, no cloud sync.</small></span>
+        </li>
+        <li>
+          <span class="point-ico" data-icon="bookmark" aria-hidden="true"></span>
+          <span><b>Your library stays yours</b><small>History, bookmarks and notes live on this device.</small></span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="card-wrap" aria-label="Import bookmarks">
+      <div class="card" id="card">
+        <div class="card-glow" aria-hidden="true"></div>
+
+        <div class="card-body" id="cardBody">
+          <header class="card-head">
+            <span class="eyebrow" id="cardKicker">Step 01 &nbsp;·&nbsp; Bookmarks</span>
+            <h2 id="cardTitle">Start with your bookmarks</h2>
+            <p id="cardText">Pick a browser profile found on this PC, or choose a bookmarks file. Your other browsers are only read — never changed.</p>
+          </header>
+
+          <div class="sources" id="sources" role="radiogroup" aria-label="Bookmark source"></div>
+
+          <p class="empty-note" id="emptyNote" hidden>No Chrome, Edge, Brave, Helium, Opera or Vivaldi profiles with bookmarks were found on this PC.</p>
+
+          <div class="file-row">
+            <div class="file-copy">
+              <b>Have a bookmarks file?</b>
+              <small>HTML export or Chromium Bookmarks file.</small>
+            </div>
+            <button type="button" class="btn" id="browseBtn">
+              <span class="ico-slot" data-icon="folder" aria-hidden="true"></span>
+              <span>Choose file…</span>
+            </button>
+          </div>
+
+          <div class="status" id="status" role="status" aria-live="polite" hidden>
+            <span class="status-ico" id="statusIco" aria-hidden="true"></span>
+            <span id="statusText"></span>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn ghost" id="skipBtn">Skip for now</button>
+            <button type="button" class="btn accent primary" id="primaryBtn">
+              <span class="btn-label" id="primaryLabel">Start browsing</span>
+              <span class="btn-spin" id="primarySpin" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <p class="foot-note">Import reads files on this PC only. Nothing is uploaded anywhere.</p>
+        </div>
+
+        <div class="done-panel" id="donePanel" hidden>
+          <div class="done-badge" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="29" stroke="currentColor" stroke-width="2.5" stroke-opacity=".22"/>
+              <circle class="done-ring" cx="32" cy="32" r="29" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              <path class="done-tick" d="M20 33.2 28.4 41.4 44.6 23.8" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="eyebrow" id="doneKicker">Import complete</span>
+          <h2 id="doneTitle">You're all set.</h2>
+          <p id="doneText">—</p>
+          <div class="done-stats" id="doneStats" hidden>
+            <span class="stat"><b id="statAdded">0</b><small>added</small></span>
+            <span class="stat-sep" aria-hidden="true"></span>
+            <span class="stat"><b id="statSkipped">0</b><small>already saved</small></span>
+          </div>
+          <div class="actions done-actions">
+            <button type="button" class="btn accent primary" id="doneBtn">Start browsing</button>
+          </div>
+        </div>
+      </div>
+      <p class="under-card">You can import again any time from <span>Settings → General</span>.</p>
+    </section>
+  </main>
+</div>
+
+<script src="js/common.js"></script>
+<script src="js/setup.js"></script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<Window x:Class="Noxium.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Noxium"
+        Title="Noxium Settings" Width="820" Height="640" MinWidth="760" MinHeight="560"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        FontFamily="{DynamicResource BodyFont}" Foreground="{DynamicResource Text}">
+    <Window.Resources>
+        <Style x:Key="Sec" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+        <Style x:Key="RowTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="RowDesc" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LineHeight" Value="16.5"/><Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+    </Window.Resources>
+    <Border x:Name="Card" Margin="20,16,20,24" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}"
+            BorderThickness="1" CornerRadius="10">
+        <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.20" Color="Black"/></Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid Grid.Row="0" Margin="18,12,10,10" Background="Transparent" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <local:Icon Glyph="Settings" Width="16" Height="16" StrokeThickness="1.8" TextElement.Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                    <TextBlock Text="Settings" FontFamily="{DynamicResource UiFont}" FontWeight="SemiBold" FontSize="14.5" Margin="9,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button Style="{StaticResource IconBtn}" HorizontalAlignment="Right" Click="Close_Click" ToolTip="Close  (Esc)">
+                    <local:Icon Glyph="X" Width="16" Height="16" StrokeThickness="1.8"/>
+                </Button>
+            </Grid>
+            <Border Grid.Row="0" Height="1" Background="{DynamicResource Border}" VerticalAlignment="Bottom"/>
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="182"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <ListBox x:Name="NavList" Grid.Column="0" Style="{StaticResource CleanList}" Margin="8,12,6,12" SelectionChanged="NavList_SelectionChanged"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <local:Icon Glyph="{Binding IconName}" Width="16" Height="16" StrokeThickness="1.8" TextElement.Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Label}" Margin="10,0,0,0" FontSize="13" Foreground="{DynamicResource Text}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Border Grid.Column="1" Background="{DynamicResource Bg}" CornerRadius="8" Margin="0,12,12,12" Padding="20,18,10,16">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0" Focusable="False">
+                        <Grid>
+                            <!-- ───────── General ───────── -->
+                            <StackPanel x:Name="PanelGeneral">
+                                <TextBlock Style="{StaticResource Sec}" Text="Search &amp; startup"/>
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Search engine"/><TextBlock Style="{StaticResource RowDesc}" Text="Used when you type a question in the address bar."/></StackPanel>
+                                    <ComboBox x:Name="EngineBox" Grid.Column="1" Style="{StaticResource NoxCombo}" Width="178" VerticalAlignment="Center" Margin="16,0,0,0" SelectionChanged="Combo_SelectionChanged" Tag="engine"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Reopen tabs from last session"/><TextBlock Style="{StaticResource RowDesc}" Text="When Noxium starts, bring back the tabs and spaces you had open."/></StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="restore" ToolTip="Reopen tabs at startup"/>
+                                </Grid>
+                                <Grid x:Name="LazyRow" Margin="0,0,0,22">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Keep restored tabs asleep"/><TextBlock Style="{StaticResource RowDesc}" Text="Restored tabs only load when you first open them, which saves memory. Turn this off to load every restored tab at startup."/></StackPanel>
+                                    <ToggleButton x:Name="LazySwitch" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="lazy" ToolTip="Load restored tabs on demand"/>
+                                </Grid>
+
+                                <TextBlock Style="{StaticResource Sec}" Text="Toolbar"/>
+                                <Grid Margin="0,0,0,22">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Show bookmarks bar"/><TextBlock Style="{StaticResource RowDesc}" Text="A slim row of saved links under the toolbar. Ctrl+Shift+B toggles it too."/></StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="bookmarksbar"/>
+                                </Grid>
+
+                                <TextBlock Style="{StaticResource Sec}" Text="Bookmarks"/>
+                                <Grid Margin="0,0,0,22">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Import bookmarks"/><TextBlock Style="{StaticResource RowDesc}" Text="Bring bookmarks in from Chrome, Edge, Brave, Helium, Opera, Vivaldi or an exported HTML file. Extensions, cookies and passwords stay in the other browser."/></StackPanel>
+                                    <Button Grid.Column="1" Content="Import bookmarks…" Style="{StaticResource GhostBtn}" Height="32" Padding="13,0" VerticalAlignment="Center" Margin="16,0,0,0" Click="ImportBookmarks_Click"/>
+                                </Grid>
+
+                                <TextBlock Style="{StaticResource Sec}" Text="About"/>
+                                <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Padding="14,12">
+                                    <StackPanel>
+                                        <TextBlock Text="Noxium 0.1.0" FontFamily="{DynamicResource UiFont}" FontWeight="SemiBold" FontSize="13"/>
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="A calm, fast browser for Windows. Built on .NET 10 and the Microsoft Edge WebView2 runtime that ships with Windows 11."/>
+                                        <TextBlock Style="{StaticResource RowDesc}" Margin="0,8,0,0" Text="Local-first by design: no account, no sync, no telemetry. Tabs, notes and history live in a folder on this PC."/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- ───────── Appearance ───────── -->
+                            <StackPanel x:Name="PanelAppearance" Visibility="Collapsed">
+                                <TextBlock Style="{StaticResource Sec}" Text="Theme"/>
+                                <Grid Margin="0,0,0,18">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Theme"/><TextBlock Style="{StaticResource RowDesc}" Text="Light, dark, or whatever Windows is using."/></StackPanel>
+                                    <ComboBox x:Name="ThemeBox" Grid.Column="1" Style="{StaticResource NoxCombo}" Width="168" VerticalAlignment="Center" Margin="16,0,0,0" SelectionChanged="Combo_SelectionChanged" Tag="theme">
+                                        <ComboBoxItem Content="Light" Tag="light"/>
+                                        <ComboBoxItem Content="Dark" Tag="dark"/>
+                                        <ComboBoxItem Content="Match Windows" Tag="system"/>
+                                    </ComboBox>
+                                </Grid>
+                                <StackPanel Margin="0,0,0,20">
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="Accent colour"/>
+                                    <TextBlock Style="{StaticResource RowDesc}" Text="Used for highlights, focus rings and the shield badge."/>
+                                    <StackPanel x:Name="AccentRow" Orientation="Horizontal" Margin="0,10,0,0"/>
+                                </StackPanel>
+
+                                <TextBlock Style="{StaticResource Sec}" Text="Layout"/>
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Tabs position"/><TextBlock Style="{StaticResource RowDesc}" Text="Tabs down the left sidebar alongside pins and spaces, or across the top."/></StackPanel>
+                                    <ComboBox x:Name="TabsPosBox" Grid.Column="1" Style="{StaticResource NoxCombo}" Width="168" VerticalAlignment="Center" Margin="16,0,0,0" SelectionChanged="Combo_SelectionChanged" Tag="tabs">
+                                        <ComboBoxItem Content="Left sidebar" Tag="left"/>
+                                        <ComboBoxItem Content="Top bar" Tag="top"/>
+                                    </ComboBox>
+                                </Grid>
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Compact sidebar"/><TextBlock Style="{StaticResource RowDesc}" Text="Fold the left sidebar down to icons only. Ctrl+Shift+S toggles it too."/></StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="compact"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Show favicons"/><TextBlock Style="{StaticResource RowDesc}" Text="Show each site's icon on tabs, pins and bookmarks. Turn off for a quieter, text-only look."/></StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="favicons"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Now playing strip"/><TextBlock Style="{StaticResource RowDesc}" Text="Show a small strip at the bottom of the sidebar when a tab is playing audio."/></StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="nowplaying"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Reduce motion"/><TextBlock Style="{StaticResource RowDesc}" Text="Skip fades, slides and other animations in the browser and its local pages."/></StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="reducemotion"/>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- ───────── Privacy ───────── -->
+                            <StackPanel x:Name="PanelPrivacy" Visibility="Collapsed">
+                                <TextBlock Style="{StaticResource Sec}" Text="Protection"/>
+                                <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,16">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="32" Height="32" CornerRadius="8" Background="{DynamicResource AccentSoft}">
+                                            <local:Icon Glyph="ShieldCheck" Width="18" Height="18" StrokeThickness="1.9" TextElement.Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="ShieldSummary" FontFamily="{DynamicResource UiFont}" FontWeight="SemiBold" FontSize="13"/>
+                                            <TextBlock x:Name="BlockedSummary" Style="{StaticResource RowDesc}" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Block ads &amp; trackers"/><TextBlock Style="{StaticResource RowDesc}" Text="Blocks known ad, analytics and tracking hosts before the page loads. The number on the shield shows what was stopped on the current page."/></StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="blockads"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Tracking prevention"/><TextBlock Style="{StaticResource RowDesc}" Text="Uses the Microsoft Edge WebView2 tracking-prevention engine at the Balanced level, limiting trackers across sites."/></StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="tracking"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Strip tracking parameters"/><TextBlock Style="{StaticResource RowDesc}" Text="Removes utm_*, fbclid, gclid and similar tags from links before they load."/></StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="strip"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Send Global Privacy Control"/><TextBlock Style="{StaticResource RowDesc}" Text="Tells sites not to sell or share your data: sends the Sec-GPC and DNT headers and sets navigator.globalPrivacyControl to true."/></StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="gpc"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,22">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Block notification requests"/><TextBlock Style="{StaticResource RowDesc}" Text="Sites can never interrupt you with notifications: requests are denied automatically."/></StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="notifications"/>
+                                </Grid>
+
+                                <TextBlock Style="{StaticResource Sec}" Text="Your blocklist"/>
+                                <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,22">
+                                    <StackPanel>
+                                        <TextBlock x:Name="BlocklistSummary" Style="{StaticResource RowDesc}" Margin="0,0,0,10" TextWrapping="Wrap"/>
+                                        <TextBlock Style="{StaticResource RowDesc}" Margin="0,0,0,12" Text="Add your own hosts to blocklist.txt, one per line. Subdomains of a listed host are blocked too. Save the file, then reload the list."/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Open blocklist.txt" Style="{StaticResource GhostBtn}" Height="32" Padding="12,0" Click="OpenBlocklist_Click"/>
+                                            <Button Content="Reload blocklist" Style="{StaticResource GhostBtn}" Height="32" Padding="12,0" Margin="8,0,0,0" Click="ReloadBlocklist_Click"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Style="{StaticResource Sec}" Text="Clear data"/>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Clear browsing data"/><TextBlock Style="{StaticResource RowDesc}" Text="History, cookies and site data, cached files, bookmarks, notes or the download list."/></StackPanel>
+                                    <Button Grid.Column="1" Content="Clear data…" Style="{StaticResource GhostBtn}" Height="32" Padding="13,0" VerticalAlignment="Center" Margin="16,0,0,0" Click="ClearData_Click"/>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- ───────── Downloads ───────── -->
+                            <StackPanel x:Name="PanelDownloads" Visibility="Collapsed">
+                                <TextBlock Style="{StaticResource Sec}" Text="Saving files"/>
+                                <Grid Margin="0,0,0,18">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Ask where to save each file"/><TextBlock Style="{StaticResource RowDesc}" Text="Show a Save As dialog for every download. When off, files go straight to the folder below."/></StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="Toggle_Click" Tag="ask"/>
+                                </Grid>
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Download folder"/>
+                                <TextBlock Style="{StaticResource RowDesc}" Text="New downloads are saved here. Downloads page: Ctrl+J."/>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBox x:Name="DownloadDirBox" Style="{StaticResource InputBox}" Height="34" IsReadOnly="True" FontFamily="{DynamicResource MonoFont}" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Content="Change…" Style="{StaticResource GhostBtn}" Height="34" Padding="12,0" Margin="8,0,0,0" Click="ChangeDir_Click"/>
+                                    <Button Grid.Column="2" Content="Default" Style="{StaticResource TextBtn}" Height="34" Margin="4,0,0,0" Click="DefaultDir_Click" ToolTip="Use the Windows Downloads folder"/>
+                                </Grid>
+                                <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,20,0,0">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource RowDesc}" Margin="0" Text="Files are saved straight to disk by the page — they never pass through a Noxium server, because there isn't one."/>
+                                        <TextBlock Style="{StaticResource RowDesc}" Margin="0,8,0,0" Text="Clearing the download list in Settings → Privacy only forgets the list; files already saved stay where they are."/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

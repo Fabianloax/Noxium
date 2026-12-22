@@ -1,0 +1,203 @@
+/* Noxium local pages — shared tokens, type and motion primitives.
+   Light-first grayscale surfaces (#FFFFFF / #F7F7F8 / #EDEDED fills, #E9E9E9 hairlines),
+   ink #1F1F1F, one cobalt accent #3551D2. Matches the desktop chrome tokens in ThemeManager.cs.
+   Motion stays quiet: short ease-out for feedback, nothing bouncy, all of it off under reduce-motion. */
+
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/JetBrainsMono-500.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/JetBrainsMono-700.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+
+:root {
+  --bg: #FFFFFF;
+  --sidebar: #F7F7F8;
+  --panel: #FFFFFF;
+  --fill: #EDEDED;
+  --fill-hover: #F3F4F6;
+  --panel-hover: #F1F3F4;
+  --panel-active: #E3E5E8;
+  --border: #E9E9E9;
+  --border-strong: #DADCE0;
+  --text: #1F1F1F;
+  --muted: #5F6368;
+  --faint: #80868B;
+  --accent: #3551D2;
+  --accent-hover: #2F47B9;
+  --accent-text: #FFFFFF;
+  --accent-soft: #DEE1FF;
+  --danger: #D93025;
+  --good: #188038;
+  --warn: #946400;
+
+  --ui: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+
+  /* Motion vocabulary */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-emph: cubic-bezier(.05, .7, .1, 1);
+  --ease-in: cubic-bezier(.3, 0, .8, .15);
+  --t-fast: 120ms;
+  --t-med: 200ms;
+  --t-slow: 320ms;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --bg: #202124;
+  --sidebar: #202124;
+  --panel: #292A2D;
+  --fill: #35363A;
+  --fill-hover: #2E2F33;
+  --panel-hover: #2E2F33;
+  --panel-active: #3C4043;
+  --border: #3C4043;
+  --border-strong: #4C4F53;
+  --text: #E8EAED;
+  --muted: #9AA0A6;
+  --faint: #80868B;
+  --accent: #7087FF;
+  --accent-hover: #8195FF;
+  --accent-text: #0B1020;
+  --accent-soft: #2C3563;
+  --danger: #F28B82;
+  --good: #81C995;
+  --warn: #E5B34A;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body { overflow-x: hidden; }
+
+::selection { background: var(--accent-soft); color: var(--text); }
+
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+a { color: inherit; text-decoration: none; }
+[hidden] { display: none !important; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+input:focus { outline: none; }
+
+/* ── scrollbars: slim and quiet ─────────────────────────────── */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 99px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--muted); background-clip: content-box; border: 3px solid transparent; }
+
+/* ── shared atoms ───────────────────────────────────────────── */
+.tile {
+  width: 28px; height: 28px; border-radius: 8px; flex: none;
+  display: grid; place-items: center;
+  font-family: var(--ui); font-weight: 600; font-size: 12px; color: #fff;
+  letter-spacing: 0;
+  user-select: none;
+}
+.tile.sm { width: 24px; height: 24px; border-radius: 7px; font-size: 11px; }
+.tile.lg { width: 34px; height: 34px; border-radius: 9px; font-size: 13px; }
+.tile.has-img { background: transparent !important; }
+.tile .tile-img { width: 22px; height: 22px; object-fit: contain; border-radius: 4px; display: block; pointer-events: none; }
+.tile.sm .tile-img { width: 18px; height: 18px; border-radius: 3px; }
+.tile.lg .tile-img { width: 26px; height: 26px; border-radius: 5px; }
+
+.mono { font-family: var(--mono); font-weight: 500; letter-spacing: .01em; }
+.eyebrow {
+  font-family: var(--mono); font-weight: 500; font-size: 10.5px; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--faint);
+}
+
+.ico { width: 16px; height: 16px; flex: none; display: inline-block; vertical-align: middle; }
+.ico.spin { animation: nx-spin 1s linear infinite; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 32px; padding: 0 12px; border-radius: 6px;
+  font-family: var(--body); font-weight: 600; font-size: 12.5px;
+  background: var(--panel); border: 1px solid var(--border-strong); color: var(--text);
+  transition: background var(--t-fast) ease, border-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+.btn:hover { background: var(--fill-hover); }
+.btn:active { background: var(--panel-active); }
+.btn.accent { background: var(--accent); border-color: transparent; color: var(--accent-text); }
+.btn.accent:hover { background: var(--accent-hover); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { background: var(--fill-hover); color: var(--text); }
+.btn.danger { color: var(--danger); border-color: var(--border-strong); background: transparent; }
+.btn.danger:hover { background: color-mix(in srgb, var(--danger) 8%, transparent); border-color: color-mix(in srgb, var(--danger) 45%, var(--border-strong)); }
+.btn.danger.armed { background: var(--danger); border-color: transparent; color: #fff; }
+.btn .ico { width: 15px; height: 15px; }
+
+.iconbtn {
+  width: 28px; height: 28px; border-radius: 6px; display: inline-grid; place-items: center;
+  color: var(--muted); background: transparent;
+  transition: background var(--t-fast) ease, color var(--t-fast) ease;
+}
+.iconbtn:hover { background: var(--fill-hover); color: var(--text); }
+.iconbtn:active { background: var(--panel-active); }
+.iconbtn.danger:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.iconbtn .ico { width: 16px; height: 16px; }
+
+kbd {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 20px; padding: 0 5px; border-radius: 4px;
+  font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: .03em;
+  color: var(--muted); background: var(--fill);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none;
+}
+
+.brandmark { display: inline-flex; align-items: center; gap: 8px; }
+.brandmark svg { width: 20px; height: 20px; display: block; }
+.brandmark .word {
+  font-family: var(--ui); font-weight: 600; font-size: 14px; letter-spacing: .005em; color: var(--text);
+}
+
+/* ── entrance / motion primitives ───────────────────────────── */
+@keyframes nx-rise {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes nx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nx-spin { to { transform: rotate(360deg); } }
+@keyframes nx-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes nx-shimmer { from { transform: translateX(-100%); } to { transform: translateX(220%); } }
+
+.rise { animation: nx-rise var(--t-slow) var(--ease-out) both; animation-delay: calc(var(--d, 0) * 50ms); }
+.fade { animation: nx-fade var(--t-med) ease both; animation-delay: calc(var(--d, 0) * 40ms); }
+
+/* ── reduced motion: honour both the setting and the OS ─────── */
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}

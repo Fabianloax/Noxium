@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-motion="full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>New tab</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/newtab.css">
+</head>
+<body class="nt">
+
+<main class="stage">
+  <section class="hero" aria-label="Clock">
+    <div class="hero-meta rise" style="--d:0">
+      <span class="eyebrow" id="dateLine">—</span>
+      <span class="meta-rule"></span>
+      <span class="greet" id="greeting">Good evening</span>
+    </div>
+    <div class="clock-row rise" style="--d:1">
+      <h1 class="clock" id="clock"><span id="hh">00</span><span class="colon" aria-hidden="true">:</span><span id="mm">00</span></h1>
+      <span class="meridiem" id="meridiem" aria-hidden="true"></span>
+    </div>
+    <div class="daybar rise" style="--d:2" aria-hidden="true"><span id="daybarFill"></span></div>
+  </section>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/newtab.js"></script>
+</body>
+</html>

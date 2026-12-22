@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-motion="full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Library — Noxium</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/internal.css">
+</head>
+<body class="int">
+
+<header class="ibar rise" style="--d:0">
+  <div class="brand">
+    <span class="brandmark" aria-label="Noxium">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="21" height="21" rx="6.2" fill="#3551D2"/>
+        <path d="M12 5.6v12.8M6.46 8.8l11.08 6.4M17.54 8.8 6.46 15.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <span class="word">Noxium</span>
+    </span>
+    <span class="crumb-sep" aria-hidden="true">/</span>
+    <span class="crumb" id="crumb">Library</span>
+  </div>
+
+  <nav class="seg" id="seg" role="tablist" aria-label="Library sections">
+    <span class="seg-glider" id="segGlider" aria-hidden="true"></span>
+    <button class="segbtn" role="tab" data-section="history" id="tabHistory"><span class="ico-slot" data-icon="history"></span>History</button>
+    <button class="segbtn" role="tab" data-section="bookmarks" id="tabBookmarks"><span class="ico-slot" data-icon="bookmark"></span>Bookmarks</button>
+    <button class="segbtn" role="tab" data-section="downloads" id="tabDownloads"><span class="ico-slot" data-icon="download"></span>Downloads</button>
+  </nav>
+
+  <button class="iconbtn" id="settingsBtn" title="Settings" aria-label="Open settings"><span class="ico-slot" data-icon="settings"></span></button>
+</header>
+
+<main class="ishell">
+  <section class="ihead rise" style="--d:1">
+    <div class="ihead-text">
+      <span class="eyebrow" id="kicker">Library</span>
+      <h1 id="pageTitle">History</h1>
+      <p id="pageSub">—</p>
+    </div>
+    <div class="ihead-tools">
+      <label class="filter" id="filterWrap" for="filter">
+        <span class="ico-slot" data-icon="search"></span>
+        <input id="filter" type="text" placeholder="Filter history" spellcheck="false" autocomplete="off" aria-label="Filter">
+        <button type="button" class="filter-x" id="filterX" aria-label="Clear filter" hidden><span class="ico-slot" data-icon="x"></span></button>
+      </label>
+      <button class="btn danger armable" id="clearBtn" hidden><span class="ico-slot" data-icon="trash"></span><span id="clearLabel">Clear history</span></button>
+      <button class="btn" id="folderBtn" hidden><span class="ico-slot" data-icon="folder"></span>Open folder</button>
+    </div>
+  </section>
+
+  <section class="listwrap rise" style="--d:2" id="listWrap">
+    <div class="list" id="list" role="list"></div>
+    <div class="empty" id="empty" hidden>
+      <div class="empty-orb" id="emptyOrb"></div>
+      <h2 id="emptyTitle">Nothing here yet</h2>
+      <p id="emptyText">—</p>
+      <div class="empty-actions" id="emptyActions"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="ifoot rise" style="--d:3">
+  <span id="footCount" class="mono">0 items</span>
+  <span class="ifoot-right">Stored on this device only <span class="foot-dot"></span> Noxium</span>
+</footer>
+
+<script src="js/common.js"></script>
+<script src="js/internal.js"></script>
+</body>
+</html>

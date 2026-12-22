@@ -1,0 +1,751 @@
+<Window x:Class="Noxium.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Noxium"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Noxium" Height="840" Width="1320" MinWidth="880" MinHeight="560" Icon="pack://application:,,,/Assets/noxium.ico"
+        WindowStyle="None" Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
+        PreviewKeyDown="Window_PreviewKeyDown" StateChanged="Window_StateChanged"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        FontFamily="{DynamicResource BodyFont}" TextOptions.TextFormattingMode="Ideal"
+        Closing="Window_Closing">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+
+        <!-- toolbar icon button: 28×28, quiet grey glyph, rounded-square hover -->
+        <Style x:Key="ToolBtn" TargetType="Button" BasedOn="{StaticResource IconBtn}">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        </Style>
+
+        <!-- borderless address text box -->
+        <Style x:Key="BareBox" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource Text}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
+            <Setter Property="SelectionOpacity" Value="0.35"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <ScrollViewer x:Name="PART_ContentHost" Background="Transparent" VerticalAlignment="Center" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- circular close button used inside tabs -->
+        <Style x:Key="TabCloseBtn" TargetType="Button">
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Visibility" Value="Hidden"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PanelActive}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BorderStrong}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PinTileBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="4,5,4,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource PanelHover}"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource PanelActive}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BookmarkBarBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Padding" Value="7,0"/>
+            <Setter Property="Margin" Value="0,0,2,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource FillHover}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="TabProgress" TargetType="ProgressBar">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track"/>
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Opacity="0.26" CornerRadius="15"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ────────── Sidebar tab row (expanded) ────────── -->
+        <DataTemplate x:Key="TabTemplate">
+            <Border x:Name="TabRoot" Height="34" Margin="8,1" CornerRadius="7" Background="Transparent" Cursor="Hand"
+                    MouseLeftButtonDown="Tab_MouseLeftButtonDown" MouseRightButtonUp="Tab_MouseRightButtonUp" MouseDown="Tab_MouseDown" MouseMove="Tab_MouseMove"
+                    MouseEnter="Tab_MouseEnter" MouseLeave="Tab_MouseLeave"
+                    AllowDrop="True" DragOver="Tab_DragOver" Drop="Tab_Drop">
+                <Grid ClipToBounds="True">
+                    <ProgressBar x:Name="Prog" Minimum="0" Maximum="1" Value="{Binding Progress}" Style="{StaticResource TabProgress}" IsHitTestVisible="False"/>
+                    <Border x:Name="ActiveBg" CornerRadius="7" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" Visibility="Collapsed"/>
+                    <Border x:Name="ActiveBar" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" Margin="1,0,0,0" Background="{DynamicResource Accent}" Visibility="Collapsed"/>
+                    <Grid Margin="10,0,4,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="18"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center">
+                            <Border x:Name="FavFallback" CornerRadius="4" Background="{Binding LetterBrush}" Width="16" Height="16">
+                                <TextBlock Text="{Binding Letter}" FontFamily="{DynamicResource UiFont}" FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <Image x:Name="FavBrand" Source="pack://application:,,,/Assets/noxium_256.png" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
+                            <Image x:Name="FavImg" Source="{Binding Favicon}" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
+                        </Grid>
+                        <TextBlock Grid.Column="1" x:Name="TitleTb" Text="{Binding Title}" Margin="8,0,4,0" VerticalAlignment="Center" Foreground="{DynamicResource Text}" FontSize="12.5" FontWeight="Medium" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                        <Button Grid.Column="2" Style="{StaticResource IconBtnTiny}" Width="20" Height="20" Click="TabMuteBtn_Click" Tag="{Binding}" ToolTip="Mute / unmute tab" Visibility="{Binding ShowAudio, Converter={StaticResource BoolToVis}}">
+                            <Grid Width="16" Height="16">
+                                <local:Icon Glyph="VolumeX" Width="13" Height="13" Stroke="{DynamicResource Muted}" Visibility="{Binding ShowMuteIcon, Converter={StaticResource BoolToVis}}"/>
+                                <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" Visibility="{Binding ShowAudibleDot, Converter={StaticResource BoolToVis}}"/>
+                            </Grid>
+                        </Button>
+                        <Button Grid.Column="3" x:Name="CloseBtn" Style="{StaticResource TabCloseBtn}" Click="TabCloseBtn_Click" Tag="{Binding}">
+                            <local:Icon Glyph="X" Width="11" Height="11"/>
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsHover}" Value="True">
+                    <Setter TargetName="ActiveBg" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="ActiveBg" Property="Opacity" Value="0.6"/>
+                    <Setter TargetName="CloseBtn" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter TargetName="ActiveBg" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="ActiveBg" Property="Opacity" Value="1"/>
+                    <Setter TargetName="ActiveBar" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="CloseBtn" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSplit}" Value="True">
+                    <Setter TargetName="ActiveBg" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="ActiveBg" Property="Opacity" Value="0.55"/>
+                    <Setter TargetName="ActiveBar" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="ActiveBar" Property="Background" Value="{DynamicResource Muted}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsNewTab}" Value="True">
+                    <Setter TargetName="FavBrand" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="FavFallback" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasFavicon}" Value="True">
+                    <Setter TargetName="FavImg" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="FavFallback" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- ────────── Sidebar tab row (compact) ────────── -->
+        <DataTemplate x:Key="TabTemplateCompact">
+            <Border x:Name="TabRoot" Width="38" Height="36" Margin="0,2" CornerRadius="8" Background="Transparent" Cursor="Hand" ToolTip="{Binding Title}"
+                    MouseLeftButtonDown="Tab_MouseLeftButtonDown" MouseRightButtonUp="Tab_MouseRightButtonUp" MouseDown="Tab_MouseDown" MouseMove="Tab_MouseMove"
+                    MouseEnter="Tab_MouseEnter" MouseLeave="Tab_MouseLeave"
+                    AllowDrop="True" DragOver="Tab_DragOver" Drop="Tab_Drop">
+                <Grid ClipToBounds="True">
+                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Style="{StaticResource TabProgress}" IsHitTestVisible="False"/>
+                    <Border x:Name="ActiveBg" CornerRadius="8" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" Visibility="Collapsed"/>
+                    <Grid Width="16" Height="16">
+                        <Border x:Name="FavFallback" CornerRadius="4" Background="{Binding LetterBrush}" Width="16" Height="16">
+                            <TextBlock Text="{Binding Letter}" FontFamily="{DynamicResource UiFont}" FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Image x:Name="FavBrand" Source="pack://application:,,,/Assets/noxium_256.png" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
+                        <Image x:Name="FavImg" Source="{Binding Favicon}" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
+                    </Grid>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsHover}" Value="True">
+                    <Setter TargetName="TabRoot" Property="Background" Value="{DynamicResource PanelHover}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter TargetName="ActiveBg" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSplit}" Value="True">
+                    <Setter TargetName="ActiveBg" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="ActiveBg" Property="Opacity" Value="0.55"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsNewTab}" Value="True">
+                    <Setter TargetName="FavBrand" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="FavFallback" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasFavicon}" Value="True">
+                    <Setter TargetName="FavImg" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="FavFallback" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- ────────── Top tab strip template: rounded active tab in #EDEDED ────────── -->
+        <DataTemplate x:Key="TabTemplateTop">
+            <Border x:Name="TabRoot" Height="29" Width="190" Margin="0,0,2,0" Padding="0" CornerRadius="9" Background="Transparent" Cursor="Hand"
+                    MouseLeftButtonDown="Tab_MouseLeftButtonDown" MouseRightButtonUp="Tab_MouseRightButtonUp" MouseDown="Tab_MouseDown" MouseMove="Tab_MouseMove"
+                    MouseEnter="Tab_MouseEnter" MouseLeave="Tab_MouseLeave" ToolTip="{Binding Title}">
+                <Grid ClipToBounds="True">
+                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Style="{StaticResource TabProgress}" IsHitTestVisible="False"/>
+                    <Border x:Name="ActiveBg" CornerRadius="9" Background="{DynamicResource Fill}" Visibility="Collapsed"/>
+                    <Grid Margin="9,0,6,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="16" Height="16" VerticalAlignment="Center">
+                            <Border x:Name="FavFallback" CornerRadius="4" Background="{Binding LetterBrush}" Width="16" Height="16">
+                                <TextBlock Text="{Binding Letter}" FontFamily="{DynamicResource UiFont}" FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <Image x:Name="FavBrand" Source="pack://application:,,,/Assets/noxium_256.png" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
+                            <Image x:Name="FavImg" Source="{Binding Favicon}" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
+                        </Grid>
+                        <TextBlock Grid.Column="1" x:Name="TitleTb" Text="{Binding Title}" Margin="8,0,4,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontSize="13" FontWeight="Medium" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                        <Button Grid.Column="2" x:Name="CloseBtn" Style="{StaticResource TabCloseBtn}" Click="TabCloseBtn_Click" Tag="{Binding}">
+                            <local:Icon Glyph="X" Width="12" Height="12"/>
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsHover}" Value="True">
+                    <Setter TargetName="TabRoot" Property="Background" Value="{DynamicResource FillHover}"/>
+                    <Setter TargetName="TitleTb" Property="Foreground" Value="{DynamicResource Text}"/>
+                    <Setter TargetName="CloseBtn" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter TargetName="ActiveBg" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="TitleTb" Property="Foreground" Value="{DynamicResource Text}"/>
+                    <Setter TargetName="CloseBtn" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSplit}" Value="True">
+                    <Setter TargetName="ActiveBg" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="ActiveBg" Property="Opacity" Value="0.55"/>
+                    <Setter TargetName="TitleTb" Property="Foreground" Value="{DynamicResource Text}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsNewTab}" Value="True">
+                    <Setter TargetName="FavBrand" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="FavFallback" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasFavicon}" Value="True">
+                    <Setter TargetName="FavImg" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="FavFallback" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- ────────── Pins ────────── -->
+        <DataTemplate x:Key="PinTemplate">
+            <Button Style="{StaticResource PinTileBtn}" Width="68" Tag="{Binding}" Click="PinBtn_Click" MouseRightButtonUp="PinBtn_RightClick" ToolTip="{Binding Url}">
+                <StackPanel>
+                    <Grid Width="32" Height="32" HorizontalAlignment="Center">
+                        <Border CornerRadius="8" Background="{Binding LetterBrush}" Width="32" Height="32" Visibility="{Binding HasIcon, Converter={StaticResource InverseBoolToVis}}">
+                            <TextBlock Text="{Binding Letter}" FontFamily="{DynamicResource UiFont}" FontSize="13" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Image Source="{Binding Icon}" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}"/>
+                    </Grid>
+                    <TextBlock Text="{Binding Title}" FontSize="10.5" Margin="0,6,0,0" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" TextAlignment="Center" TextWrapping="NoWrap" MaxWidth="60"/>
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
+        <DataTemplate x:Key="PinTemplateCompact">
+            <Button Style="{StaticResource PinTileBtn}" Width="38" Height="38" Margin="0,1" Padding="4" Tag="{Binding}" Click="PinBtn_Click" MouseRightButtonUp="PinBtn_RightClick" ToolTip="{Binding Title}">
+                <Grid Width="28" Height="28">
+                    <Border CornerRadius="7" Background="{Binding LetterBrush}" Width="28" Height="28" Visibility="{Binding HasIcon, Converter={StaticResource InverseBoolToVis}}">
+                        <TextBlock Text="{Binding Letter}" FontFamily="{DynamicResource UiFont}" FontSize="12" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <Image Source="{Binding Icon}" Width="23" Height="23" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}"/>
+                </Grid>
+            </Button>
+        </DataTemplate>
+
+        <!-- ────────── Address suggestions ────────── -->
+        <DataTemplate x:Key="SuggestionTemplate">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="26"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Width="24" Height="24" CornerRadius="6" Background="{DynamicResource Fill}" VerticalAlignment="Center">
+                    <local:Icon Glyph="{Binding IconName}" Width="14" Height="14" Stroke="{DynamicResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="10,0,10,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Text}" FontSize="12.5" FontWeight="Medium" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                    <TextBlock x:Name="SubTb" Text="{Binding Sub}" Foreground="{DynamicResource Muted}" FontSize="11.5" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding KindLabel}" Foreground="{DynamicResource Faint}" FontFamily="{DynamicResource MonoFont}" FontSize="9.5" VerticalAlignment="Center"/>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Sub}" Value=""><Setter TargetName="SubTb" Property="Visibility" Value="Collapsed"/></DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- bookmarks bar item -->
+        <DataTemplate x:Key="BookmarkBarTemplate">
+            <Button Style="{StaticResource BookmarkBarBtn}" Tag="{Binding}" Click="BookmarkBarBtn_Click" ToolTip="{Binding Url}">
+                <StackPanel Orientation="Horizontal">
+                    <Grid Width="16" Height="16">
+                        <Border Width="16" Height="16" CornerRadius="4" Background="{Binding LetterBrush}" Visibility="{Binding HasIcon, Converter={StaticResource InverseBoolToVis}}">
+                            <TextBlock Text="{Binding Letter}" FontFamily="{DynamicResource UiFont}" FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Image Source="{Binding Icon}" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}"/>
+                    </Grid>
+                    <TextBlock Text="{Binding Title}" Margin="7,0,0,0" FontSize="12" Foreground="{DynamicResource Text}" VerticalAlignment="Center" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
+    </Window.Resources>
+
+    <Grid x:Name="Root" Background="{DynamicResource Bg}">
+        <Grid.RowDefinitions>
+            <RowDefinition x:Name="TitleRowDef" Height="34"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ══════════ Title bar (sidebar/left tab modes) ══════════ -->
+        <Grid x:Name="TitleBar" Grid.Row="0" Background="{DynamicResource Bg}" MouseLeftButtonDown="TitleBar_MouseDown">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="12,0,0,0">
+                <Image Source="pack://application:,,,/Assets/noxium_256.png" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
+                <TextBlock Text="Noxium" FontFamily="{DynamicResource UiFont}" FontWeight="SemiBold" FontSize="12.5" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Text}"/>
+                <TextBlock x:Name="TitleSub" Text="" FontSize="12" Margin="9,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Faint}" TextTrimming="CharacterEllipsis" MaxWidth="460"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button x:Name="BtnMin" Style="{StaticResource WindowBtn}" Click="BtnMin_Click" ToolTip="Minimize"><local:Icon Glyph="Minus" Width="13" Height="13"/></Button>
+                <Button x:Name="BtnMax" Style="{StaticResource WindowBtn}" Click="BtnMax_Click" ToolTip="Maximize"><local:Icon x:Name="MaxIcon" Glyph="Square" Width="11" Height="11"/></Button>
+                <Button x:Name="BtnClose" Style="{StaticResource WindowCloseBtn}" Click="BtnClose_Click" ToolTip="Close"><local:Icon Glyph="X" Width="14" Height="14"/></Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- ══════════ Body ══════════ -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="RailCol" Width="54"/>
+                <ColumnDefinition x:Name="SidebarCol" Width="248"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ── Spaces rail ── -->
+            <Border x:Name="RailBorder" Grid.Column="0" Background="{DynamicResource Sidebar}">
+                <DockPanel LastChildFill="True">
+                    <Button DockPanel.Dock="Bottom" Style="{StaticResource IconBtn}" Width="32" Height="32" Margin="0,4,0,12" HorizontalAlignment="Center" ToolTip="New space" Click="BtnAddSpace_Click">
+                        <local:Icon Glyph="Plus" Width="16" Height="16"/>
+                    </Button>
+                    <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,2">
+                        <ItemsControl x:Name="SpaceList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Height="46" Width="54" Background="Transparent" ToolTip="{Binding Name}" MouseLeftButtonDown="SpaceBtn_Click" MouseRightButtonUp="SpaceBtn_RightClick" Tag="{Binding}" Cursor="Hand">
+                                        <Border Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left" Margin="4,0,0,0" Background="{Binding ColorBrush}" Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}"/>
+                                        <Border x:Name="Tile" Width="32" Height="32" CornerRadius="9" Background="{Binding ColorBrush}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Letter}" FontFamily="{DynamicResource UiFont}" FontWeight="SemiBold" FontSize="13" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsActive}" Value="False">
+                                            <Setter TargetName="Tile" Property="Opacity" Value="0.42"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- ── Sidebar ── -->
+            <Border x:Name="SidebarBorder" Grid.Column="1" Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- header -->
+                    <Grid x:Name="HeaderGrid" Grid.Row="0" Margin="14,6,8,4" MinHeight="30">
+                        <StackPanel x:Name="HeaderTitlePanel" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="SpaceNameText" FontFamily="{DynamicResource UiFont}" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="126"/>
+                            <Border Background="{DynamicResource Fill}" CornerRadius="5" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="TabCountText" Text="1" FontFamily="{DynamicResource MonoFont}" FontSize="10" Foreground="{DynamicResource Muted}"/>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel x:Name="HeaderButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Style="{StaticResource IconBtnTiny}" ToolTip="New tab  (Ctrl+T)" Click="BtnNewTab_Click"><local:Icon Glyph="Plus" Width="15" Height="15"/></Button>
+                            <Button x:Name="BtnFold" Style="{StaticResource IconBtnTiny}" ToolTip="Fold sidebar  (Ctrl+Shift+S)" Click="BtnFoldSidebar_Click"><local:Icon x:Name="FoldIcon" Glyph="PanelLeftClose" Width="15" Height="15"/></Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- pins -->
+                    <StackPanel x:Name="PinsSection" Grid.Row="1" Margin="10,0,8,4">
+                        <ItemsControl x:Name="PinList">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- tabs -->
+                    <ScrollViewer x:Name="TabsScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,2,0,8">
+                        <ItemsControl x:Name="TabList"/>
+                    </ScrollViewer>
+
+                    <!-- now playing -->
+                    <Border x:Name="NowPlaying" Grid.Row="3" Margin="10,0,10,6" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Padding="9,6,6,6" Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <local:Icon Grid.Column="0" Glyph="Volume2" Width="14" Height="14" Stroke="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="NowPlayingText" Grid.Column="1" Text="" Margin="8,0,6,0" FontSize="11.5" Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <Button x:Name="BtnNowMute" Grid.Column="2" Style="{StaticResource IconBtnTiny}" Width="24" Height="24" Click="BtnNowMute_Click" ToolTip="Mute / unmute"><local:Icon Glyph="VolumeX" Width="13" Height="13"/></Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- footer -->
+                    <Grid x:Name="FooterGrid" Grid.Row="4" Margin="10,2,12,10">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel x:Name="FooterLeft" Grid.Row="0" Grid.Column="0" Orientation="Horizontal">
+                            <Button Style="{StaticResource IconBtnTiny}" ToolTip="Notes  (Ctrl+Shift+N)" Click="BtnNotes_Click"><local:Icon Glyph="NotebookPen" Width="15" Height="15"/></Button>
+                            <Button x:Name="BtnDownloads" Style="{StaticResource IconBtnTiny}" ToolTip="Downloads  (Ctrl+J)" Click="BtnDownloads_Click"><local:Icon Glyph="Download" Width="15" Height="15"/></Button>
+                            <Button Style="{StaticResource IconBtnTiny}" ToolTip="History  (Ctrl+H)" Click="BtnHistory_Click"><local:Icon Glyph="History" Width="15" Height="15"/></Button>
+                        </StackPanel>
+                        <Button x:Name="BtnSettings" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Right" Style="{StaticResource IconBtnTiny}" ToolTip="Settings  (Ctrl+,)" Click="BtnSettings_Click"><local:Icon Glyph="Settings" Width="15" Height="15"/></Button>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ── Main column ── -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- top tab strip (top-tabs mode): rounded tabs, + right after the tabs, drag space, window buttons -->
+                <Border x:Name="TopTabsBar" Grid.Row="0" Height="34" Visibility="Collapsed" Background="{DynamicResource Bg}">
+                    <Grid>
+                        <!-- drag surface for the empty strip; sits behind tabs so clicking a tab never starts a window drag -->
+                        <Border Background="Transparent" MouseLeftButtonDown="TitleBar_MouseDown"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid x:Name="TopTabsHost" Grid.Column="0" Margin="8,0,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <ScrollViewer x:Name="TopTabsScroll" Grid.Column="0" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" VerticalAlignment="Center" PreviewMouseWheel="TopTabsScroll_PreviewMouseWheel">
+                                    <ItemsControl x:Name="TopTabList">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <Button Grid.Column="1" Style="{StaticResource IconBtn}" Margin="4,0,6,0" Foreground="{DynamicResource Text}" ToolTip="New tab  (Ctrl+T)" Click="BtnNewTab_Click"><local:Icon Glyph="Plus" Width="17" Height="17"/></Button>
+                            </Grid>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                                <Button x:Name="BtnMinTop" Style="{StaticResource WindowBtn}" Click="BtnMin_Click" ToolTip="Minimize"><local:Icon Glyph="Minus" Width="13" Height="13"/></Button>
+                                <Button x:Name="BtnMaxTop" Style="{StaticResource WindowBtn}" Click="BtnMax_Click" ToolTip="Maximize"><local:Icon x:Name="MaxIconTop" Glyph="Square" Width="11" Height="11"/></Button>
+                                <Button x:Name="BtnCloseTop" Style="{StaticResource WindowCloseBtn}" Click="BtnClose_Click" ToolTip="Close"><local:Icon Glyph="X" Width="14" Height="14"/></Button>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- toolbar: back/forward/reload · stadium omnibox · shield, split, notes, menu; hairline under -->
+                <Border Grid.Row="1" Background="{DynamicResource Bg}" Padding="8,0,6,0" Height="34" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0">
+                            <Button x:Name="BtnBack" Style="{StaticResource ToolBtn}" Click="BtnBack_Click" ToolTip="Back  (Alt+Left)"><local:Icon Glyph="ArrowLeft" Width="16" Height="16"/></Button>
+                            <Button x:Name="BtnForward" Style="{StaticResource ToolBtn}" Click="BtnForward_Click" ToolTip="Forward  (Alt+Right)"><local:Icon Glyph="ArrowRight" Width="16" Height="16"/></Button>
+                            <Button x:Name="BtnReload" Style="{StaticResource ToolBtn}" Click="BtnReload_Click" ToolTip="Reload  (Ctrl+R / F5)"><local:Icon x:Name="ReloadIcon" Glyph="RotateCw" Width="15" Height="15"/></Button>
+                        </StackPanel>
+
+                        <!-- address bar: #EDEDED stadium; focused = white + 2px accent ring -->
+                        <Border x:Name="AddressWrap" Grid.Column="1" Height="28" Margin="4,0,6,0" CornerRadius="14" BorderThickness="2" VerticalAlignment="Center">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource Fill}"/>
+                                    <Setter Property="BorderBrush" Value="Transparent"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource Panel}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorder}"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Grid Margin="10,0,2,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center">
+                                    <local:Icon x:Name="SiteLockIcon" Glyph="Globe" Width="14" Height="14" Stroke="{DynamicResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Image x:Name="SiteFavicon" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
+                                </Grid>
+                                <Grid Grid.Column="1">
+                                    <TextBlock x:Name="AddressPlaceholder" Text="" IsHitTestVisible="False" VerticalAlignment="Center" Margin="7,0,0,0" Foreground="{DynamicResource Muted}" FontSize="13" Visibility="Collapsed" TextTrimming="CharacterEllipsis"/>
+                                    <TextBox x:Name="AddressBox" Style="{StaticResource BareBox}" Margin="7,0,0,0" FontSize="13" VerticalAlignment="Center"
+                                             PreviewKeyDown="AddressBox_PreviewKeyDown" GotKeyboardFocus="AddressBox_GotKeyboardFocus" LostKeyboardFocus="AddressBox_LostKeyboardFocus"
+                                             TextChanged="AddressBox_TextChanged" PreviewMouseLeftButtonDown="AddressBox_PreviewMouseLeftButtonDown"/>
+                                </Grid>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border x:Name="ZoomBadge" Background="{DynamicResource AccentSoft}" CornerRadius="4" Padding="5,1" Margin="0,0,2,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                        <TextBlock x:Name="ZoomText" Text="100%" FontFamily="{DynamicResource MonoFont}" FontSize="9.5" Foreground="{DynamicResource Accent}"/>
+                                    </Border>
+                                    <Button x:Name="BtnReader" Style="{StaticResource IconBtnTiny}" Width="22" Height="22" Click="BtnReader_Click" ToolTip="Reading mode  (Ctrl+Shift+R)" Visibility="Collapsed"><local:Icon Glyph="BookOpen" Width="14" Height="14"/></Button>
+                                    <Button x:Name="BtnStar" Style="{StaticResource IconBtnTiny}" Width="22" Height="22" Click="BtnStar_Click" ToolTip="Bookmark this page  (Ctrl+D)"><local:Icon x:Name="StarIcon" Glyph="Star" Width="14" Height="14"/></Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnShield" Style="{StaticResource ToolBtn}" Click="BtnShield_Click" ToolTip="Trackers &amp; ads blocked on this page">
+                                <Grid Width="22" Height="20">
+                                    <local:Icon x:Name="ShieldIcon" Glyph="ShieldCheck" Width="17" Height="17" Stroke="{DynamicResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border x:Name="ShieldBadge" Background="{DynamicResource Accent}" CornerRadius="6" Padding="4,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-5,0" Visibility="Collapsed">
+                                        <TextBlock x:Name="ShieldCount" Text="0" FontFamily="{DynamicResource MonoFont}" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource AccentText}" LineHeight="11" LineStackingStrategy="BlockLineHeight"/>
+                                    </Border>
+                                </Grid>
+                            </Button>
+                            <Button x:Name="BtnSplit" Style="{StaticResource ToolBtn}" Click="BtnSplit_Click" ToolTip="Split view  (Alt+Shift+N)" Visibility="Collapsed"><local:Icon Glyph="Columns2" Width="16" Height="16"/></Button>
+                            <Button x:Name="BtnNotesTop" Style="{StaticResource ToolBtn}" Click="BtnNotes_Click" ToolTip="Notes  (Ctrl+Shift+N)" Visibility="Collapsed"><local:Icon Glyph="NotebookPen" Width="16" Height="16"/></Button>
+                            <Button x:Name="BtnMenu" Style="{StaticResource ToolBtn}" Click="BtnMenu_Click" ToolTip="Menu"><local:Icon Glyph="Ellipsis" Width="18" Height="18"/></Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- bookmarks bar -->
+                <Border x:Name="BookmarksBar" Grid.Row="2" Height="30" Visibility="Collapsed" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
+                    <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Padding="8,0" VerticalAlignment="Center">
+                        <ItemsControl x:Name="BookmarksBarList" ItemTemplate="{StaticResource BookmarkBarTemplate}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- find bar: compact floating bubble, top-right -->
+                <Border x:Name="FindBar" Grid.Row="3" Background="{DynamicResource Bg}" Visibility="Collapsed" Padding="0,2,10,6">
+                    <Border HorizontalAlignment="Right" Width="360" Height="34" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="8">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.16" Color="#000000"/>
+                        </Border.Effect>
+                        <Grid Margin="9,0,3,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <local:Icon Grid.Column="0" Glyph="Search" Width="14" Height="14" Stroke="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                            <TextBox x:Name="FindBox" Grid.Column="1" Style="{StaticResource BareBox}" Margin="7,0,4,0" FontSize="12.5" VerticalAlignment="Center" TextChanged="FindBox_TextChanged" PreviewKeyDown="FindBox_PreviewKeyDown"/>
+                            <TextBlock x:Name="FindCount" Grid.Column="2" Text="" FontFamily="{DynamicResource MonoFont}" FontSize="10.5" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="2,0,4,0"/>
+                            <Button Grid.Column="3" Style="{StaticResource IconBtnTiny}" Width="24" Height="24" Click="FindPrev_Click" ToolTip="Previous  (Shift+Enter)"><local:Icon Glyph="ArrowUp" Width="14" Height="14"/></Button>
+                            <Button Grid.Column="4" Style="{StaticResource IconBtnTiny}" Width="24" Height="24" Click="FindNext_Click" ToolTip="Next  (Enter)"><local:Icon Glyph="ArrowDown" Width="14" Height="14"/></Button>
+                            <Button Grid.Column="5" Style="{StaticResource IconBtnTiny}" Width="24" Height="24" Click="FindClose_Click" ToolTip="Close  (Esc)"><local:Icon Glyph="X" Width="13" Height="13"/></Button>
+                        </Grid>
+                    </Border>
+                </Border>
+
+                <!-- content + right panel -->
+                <Grid Grid.Row="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Grid.Column="0" x:Name="PaneArea">
+                        <Grid.RowDefinitions>
+                            <RowDefinition x:Name="PaneHeaderRow" Height="0"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- split pane headers -->
+                        <Grid x:Name="PaneHeaders" Grid.Row="0" Visibility="Collapsed" Background="{DynamicResource Bg}">
+                            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="1"/></Grid.RowDefinitions>
+                            <Grid x:Name="PaneHeaderGrid" Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition x:Name="HdrCol0" Width="*"/>
+                                    <ColumnDefinition Width="7"/>
+                                    <ColumnDefinition x:Name="HdrCol1" Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="PaneHeader0" Grid.Column="0" Background="{DynamicResource Bg}" Padding="10,0,6,0" Height="32" Cursor="Hand" MouseLeftButtonDown="PaneHeader_Click" Tag="0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Grid Grid.Column="0" Width="15" Height="15" VerticalAlignment="Center">
+                                            <Border Width="15" Height="15" CornerRadius="4" Background="{DynamicResource Muted}"><TextBlock x:Name="Pane0Letter" Text="A" FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                            <Image x:Name="Pane0Fav" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
+                                        </Grid>
+                                        <TextBlock x:Name="Pane0Title" Grid.Column="1" Text="" Margin="8,0,6,0" FontSize="12" Foreground="{DynamicResource Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <Button Grid.Column="2" Style="{StaticResource IconBtnTiny}" Width="24" Height="24" Click="PaneExpand_Click" Tag="0" ToolTip="Show this tab on its own"><local:Icon Glyph="Maximize2" Width="12" Height="12"/></Button>
+                                        <Button Grid.Column="3" Style="{StaticResource IconBtnTiny}" Width="24" Height="24" Click="PaneClose_Click" Tag="0" ToolTip="Close this pane"><local:Icon Glyph="X" Width="13" Height="13"/></Button>
+                                    </Grid>
+                                </Border>
+                                <Border x:Name="PaneHeader1" Grid.Column="2" Background="{DynamicResource Bg}" Padding="10,0,6,0" Height="32" Cursor="Hand" MouseLeftButtonDown="PaneHeader_Click" Tag="1">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Grid Grid.Column="0" Width="15" Height="15" VerticalAlignment="Center">
+                                            <Border Width="15" Height="15" CornerRadius="4" Background="{DynamicResource Muted}"><TextBlock x:Name="Pane1Letter" Text="B" FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                            <Image x:Name="Pane1Fav" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
+                                        </Grid>
+                                        <TextBlock x:Name="Pane1Title" Grid.Column="1" Text="" Margin="8,0,6,0" FontSize="12" Foreground="{DynamicResource Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <Button Grid.Column="2" Style="{StaticResource IconBtnTiny}" Width="24" Height="24" Click="PaneExpand_Click" Tag="1" ToolTip="Show this tab on its own"><local:Icon Glyph="Maximize2" Width="12" Height="12"/></Button>
+                                        <Button Grid.Column="3" Style="{StaticResource IconBtnTiny}" Width="24" Height="24" Click="PaneClose_Click" Tag="1" ToolTip="Close this pane"><local:Icon Glyph="X" Width="13" Height="13"/></Button>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                            <Border x:Name="PaneActiveLine0" Grid.Row="1" Grid.Column="0" Height="1.5" Background="{DynamicResource Accent}" HorizontalAlignment="Stretch" Visibility="Collapsed"/>
+                        </Grid>
+
+                        <!-- web area: WebView2 controls are added here in code -->
+                        <Grid x:Name="WebArea" Grid.Row="1" Background="{DynamicResource Bg}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition x:Name="WebCol0" Width="*"/>
+                                <ColumnDefinition x:Name="SplitCol" Width="0"/>
+                                <ColumnDefinition x:Name="WebCol1" Width="0"/>
+                            </Grid.ColumnDefinitions>
+                            <GridSplitter x:Name="Splitter" Grid.Column="1" Width="7" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{DynamicResource Border}" Visibility="Collapsed" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" ShowsPreview="False" Cursor="SizeWE"/>
+                        </Grid>
+                    </Grid>
+
+                    <!-- right panel: notes / glance -->
+                    <Border x:Name="RightPanel" Grid.Column="1" Width="0" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1,0,0,0" Visibility="Collapsed">
+                        <Grid>
+                            <!-- notes -->
+                            <Grid x:Name="NotesPanel" Visibility="Collapsed">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="12,8,6,6">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <local:Icon Glyph="NotebookPen" Width="15" Height="15" Stroke="{DynamicResource Text}"/>
+                                        <TextBlock Text="Notes" FontFamily="{DynamicResource UiFont}" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource Text}" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                        <Border Background="{DynamicResource Fill}" CornerRadius="5" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="NotesSiteText" Text="general" FontFamily="{DynamicResource MonoFont}" FontSize="9.5" Foreground="{DynamicResource Muted}" MaxWidth="120" TextTrimming="CharacterEllipsis"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <Button HorizontalAlignment="Right" Style="{StaticResource IconBtnTiny}" Click="BtnNotesClose_Click" ToolTip="Close notes"><local:Icon Glyph="X" Width="13" Height="13"/></Button>
+                                </Grid>
+                                <Border Grid.Row="1" Margin="10,0,10,0" Background="{DynamicResource Panel}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1">
+                                    <Grid>
+                                        <TextBlock x:Name="NotesPlaceholder" Text="Write a thought about this site…" Foreground="{DynamicResource Faint}" FontSize="12.5" Margin="11,9,0,0" IsHitTestVisible="False"/>
+                                        <TextBox x:Name="NotesBox" Style="{StaticResource BareBox}" Margin="10,8,6,8" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" FontSize="12.5" TextChanged="NotesBox_TextChanged"/>
+                                    </Grid>
+                                </Border>
+                                <Grid Grid.Row="2" Margin="12,6,10,10">
+                                    <TextBlock x:Name="NotesStatus" Text="" FontSize="11" Foreground="{DynamicResource Faint}" VerticalAlignment="Center"/>
+                                    <Button HorizontalAlignment="Right" Style="{StaticResource TextBtn}" Click="BtnNotesDelete_Click" ToolTip="Delete this note"><TextBlock Text="Clear note" FontSize="11.5"/></Button>
+                                </Grid>
+                            </Grid>
+
+                            <!-- glance -->
+                            <Grid x:Name="GlancePanel" Visibility="Collapsed">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="10,8,6,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Width="20" Height="20" CornerRadius="5" Background="{DynamicResource AccentSoft}">
+                                        <local:Icon Glyph="Eye" Width="13" Height="13" Stroke="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="8,0,6,0" VerticalAlignment="Center">
+                                        <TextBlock x:Name="GlanceHost" Text="" FontSize="10.5" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="GlanceUrl" Text="" FontSize="11" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Style="{StaticResource GhostBtn}" Height="26" Padding="9,0" Click="GlanceOpen_Click" ToolTip="Open in a new tab"><StackPanel Orientation="Horizontal"><local:Icon Glyph="ExternalLink" Width="13" Height="13"/><TextBlock Text="Open" Margin="6,0,0,0" FontSize="12"/></StackPanel></Button>
+                                    <Button Grid.Column="3" Style="{StaticResource IconBtnTiny}" Margin="4,0,0,0" Click="GlanceClose_Click" ToolTip="Close glance  (Esc)"><local:Icon Glyph="X" Width="13" Height="13"/></Button>
+                                </Grid>
+                                <Border Grid.Row="1" Margin="10,0,10,10" CornerRadius="8" ClipToBounds="True" BorderBrush="{DynamicResource Border}" BorderThickness="1">
+                                    <Grid x:Name="GlanceHostGrid"/>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
