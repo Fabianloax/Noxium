@@ -70,3 +70,11 @@ Run with an isolated profile (recommended for testing):
 - `docs\helium_reverse_engineering.md` records the Helium facts this UI is derived from; Helium is
   GPL-3.0, so no Helium code, assets, logos or copy are used — only measurements and behaviour
   parity.
+
+## License
+
+Noxium is released under the [MIT License](LICENSE). Copyright (c) 2026 FabianLoax.
+
+Third-party components bundled with or referenced by the project — JetBrains Mono, Manrope and
+Space Grotesk (SIL Open Font License 1.1) and the Microsoft.Web.WebView2 SDK (BSD-style license) —
+are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
