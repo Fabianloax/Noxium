@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish self-contained single-file build
+        shell: pwsh
+        run: |
+          dotnet publish .\Noxium.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -o publish
+
+      - name: Package portable zip
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path .\Noxium.csproj -Pattern '<Version>([^<]+)</Version>').Matches[0].Groups[1].Value
+          $name = "Noxium-$ver-win-x64.zip"
+          # Ship only what runs: the single-file exe and the local UI assets (skip SDK XML docs).
+          Compress-Archive -Path .\publish\Noxium.exe, .\publish\Assets -DestinationPath ".\$name" -CompressionLevel Optimal
+          "ZIP_NAME=$name" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Get-Item ".\$name" | Select-Object Name, Length
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Noxium-win-x64
+          path: ${{ env.ZIP_NAME }}
+
+      - name: Attach zip to GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A missing release makes `gh release view` exit 1 with a stderr line; keep that from
+          # tripping the runner's $ErrorActionPreference = 'Stop' and branch on $LASTEXITCODE instead.
+          $ErrorActionPreference = 'Continue'
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart('v')
+          $repo = $env:GITHUB_REPOSITORY
+          gh release view $tag --repo $repo *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $env:ZIP_NAME --repo $repo --clobber
+          } else {
+            gh release create $tag $env:ZIP_NAME --repo $repo --title "Noxium $ver" --generate-notes
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

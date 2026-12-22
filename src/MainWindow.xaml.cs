@@ -49,6 +49,7 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         _favicons = new FaviconService(_store.DataDir);
+        _extensions = new ExtensionService(_store.DataDir);
         _iconPushTimer.Tick += (_, _) =>
         {
             _iconPushTimer.Stop();
@@ -212,6 +213,7 @@ public partial class MainWindow : Window
         "noxium://history" => "History",
         "noxium://bookmarks" => "Bookmarks",
         "noxium://downloads" => "Downloads",
+        "noxium://extensions" => "Extensions",
         "noxium://setup" => "Welcome",
         "noxium://import" => "Import bookmarks",
         _ => "Noxium"

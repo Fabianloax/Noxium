@@ -150,6 +150,7 @@ public partial class MainWindow
         cm.Items.Add(MakeMenuItem("History", "History", (_, _) => OpenInternal("history"), "Ctrl+H"));
         cm.Items.Add(MakeMenuItem("Bookmarks", "Bookmark", (_, _) => OpenInternal("bookmarks"), "Ctrl+Shift+O"));
         cm.Items.Add(MakeMenuItem("Downloads", "Download", (_, _) => OpenInternal("downloads"), "Ctrl+J"));
+        cm.Items.Add(MakeMenuItem("Extensions", "Blocks", (_, _) => OpenInternal("extensions"), ""));
         cm.Items.Add(new Separator());
 
         var tools = new MenuItem { Header = "Tools" };
@@ -179,7 +180,7 @@ public partial class MainWindow
 
     void ShowAbout()
     {
-        ShowToast("Noxium 0.1.0 — a calm, fast browser for Windows. Built on .NET 10 and the Edge WebView2 runtime. Free, local-first and private by default.", 5200);
+        ShowToast("Noxium 0.2.0 — a calm, fast browser for Windows. Built on .NET 10 and the Edge WebView2 runtime. Free, local-first and private by default.", 5200);
     }
 
     // ───────────────────────────── shield ─────────────────────────────

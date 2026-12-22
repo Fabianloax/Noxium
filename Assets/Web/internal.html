@@ -28,6 +28,7 @@
     <button class="segbtn" role="tab" data-section="history" id="tabHistory"><span class="ico-slot" data-icon="history"></span>History</button>
     <button class="segbtn" role="tab" data-section="bookmarks" id="tabBookmarks"><span class="ico-slot" data-icon="bookmark"></span>Bookmarks</button>
     <button class="segbtn" role="tab" data-section="downloads" id="tabDownloads"><span class="ico-slot" data-icon="download"></span>Downloads</button>
+    <button class="segbtn" role="tab" data-section="extensions" id="tabExtensions"><span class="ico-slot" data-icon="puzzle"></span>Extensions</button>
   </nav>
 
   <button class="iconbtn" id="settingsBtn" title="Settings" aria-label="Open settings"><span class="ico-slot" data-icon="settings"></span></button>
@@ -49,6 +50,20 @@
       <button class="btn danger armable" id="clearBtn" hidden><span class="ico-slot" data-icon="trash"></span><span id="clearLabel">Clear history</span></button>
       <button class="btn" id="folderBtn" hidden><span class="ico-slot" data-icon="folder"></span>Open folder</button>
     </div>
+  </section>
+
+  <section class="ext-panel rise" style="--d:2" id="extPanel" hidden aria-label="Install extensions">
+    <div class="ext-install">
+      <label class="ext-field" for="extInput">
+        <span class="ico-slot" data-icon="puzzle"></span>
+        <input id="extInput" type="text" placeholder="Chrome Web Store link or 32-character extension ID" spellcheck="false" autocomplete="off" aria-label="Chrome Web Store link or extension ID">
+      </label>
+      <button class="btn accent" id="extInstallBtn" type="button"><span class="ico-slot" data-icon="plus"></span>Install</button>
+      <button class="btn" id="extFolderBtn" type="button"><span class="ico-slot" data-icon="folder"></span>Load folder…</button>
+      <button class="btn" id="extArchiveBtn" type="button"><span class="ico-slot" data-icon="file"></span>Load .zip / .crx…</button>
+    </div>
+    <div class="ext-status" id="extStatus" role="status" aria-live="polite" hidden></div>
+    <p class="ext-note">Extensions are fetched from Google’s Chrome Web Store update service, or loaded from your own folder or package. They run in this space only. Popup and options pages open as tabs — WebView2 has no toolbar popup. Only install extensions you trust.</p>
   </section>
 
   <section class="listwrap rise" style="--d:2" id="listWrap">

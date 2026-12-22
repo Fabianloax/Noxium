@@ -146,6 +146,7 @@ public partial class MainWindow
             case "history": OpenInternal("history"); break;
             case "bookmarks": OpenInternal("bookmarks"); break;
             case "downloads": OpenInternal("downloads"); break;
+            case "extensions": OpenInternal("extensions"); break;
             case "bookmark": ToggleBookmark(); break;
             case "bookmarks-bar":
                 S.ShowBookmarksBar = !S.ShowBookmarksBar;

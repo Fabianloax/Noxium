@@ -1,4 +1,4 @@
-/* Noxium library pages — History, Bookmarks, Downloads. Rendered from host payloads. */
+/* Noxium library pages — History, Bookmarks, Downloads, Extensions. Rendered from host payloads. */
 (function () {
   "use strict";
   const $ = function (s) { return document.querySelector(s); };
@@ -31,6 +31,14 @@
           : "Files you've downloaded. " + total.toLocaleString() + " in this list — stored on this device only.";
       },
     },
+    extensions: {
+      title: "Extensions", kicker: "Library / Extensions", filter: "Filter extensions",
+      icon: "puzzle", crumb: "Extensions",
+      sub: function (total) {
+        return total === 0 ? "Nothing installed in this space yet — paste a Chrome Web Store link above, or load an unpacked folder or package."
+          : "Installed for this space only. " + total.toLocaleString() + " loaded in Chrome-compatible extension support — turn them on or off anytime.";
+      },
+    },
   };
 
   // icon slots
@@ -40,6 +48,8 @@
     seg: $("#seg"), glider: $("#segGlider"), crumb: $("#crumb"), kicker: $("#kicker"), title: $("#pageTitle"),
     sub: $("#pageSub"), filterWrap: $("#filterWrap"), filter: $("#filter"), filterX: $("#filterX"),
     clearBtn: $("#clearBtn"), clearLabel: $("#clearLabel"), folderBtn: $("#folderBtn"),
+    extPanel: $("#extPanel"), extInput: $("#extInput"), extInstallBtn: $("#extInstallBtn"),
+    extFolderBtn: $("#extFolderBtn"), extArchiveBtn: $("#extArchiveBtn"), extStatus: $("#extStatus"),
     list: $("#list"), empty: $("#empty"), emptyOrb: $("#emptyOrb"), emptyTitle: $("#emptyTitle"),
     emptyText: $("#emptyText"), emptyActions: $("#emptyActions"), footCount: $("#footCount"),
     tabs: Array.prototype.slice.call(document.querySelectorAll(".segbtn")),
@@ -185,7 +195,8 @@
   // ── helpers ───────────────────────────────────────────────────
   function matches(it) {
     if (!query) return true;
-    const hay = [it.title, it.fileName, it.url, it.domain, it.filePath, it.status].join(" ").toLowerCase();
+    const hay = [it.title, it.fileName, it.url, it.domain, it.filePath, it.status, it.name,
+      it.description, it.version, it.extId, it.key, it.source].join(" ").toLowerCase();
     return hay.indexOf(query) !== -1;
   }
 
@@ -211,6 +222,7 @@
     }
     els.clearBtn.hidden = section !== "history" || !items.length;
     els.folderBtn.hidden = section !== "downloads";
+    els.extPanel.hidden = section !== "extensions";
   }
 
   // ── rendering ─────────────────────────────────────────────────
@@ -252,7 +264,33 @@
     return window.NX.tile(it, "lg");
   }
 
+  function renderExtRow(it, i) {
+    const name = esc(it.name || "Extension");
+    const on = !!it.enabled;
+    const letter = esc(((it.name || "?").trim()[0] || "?").toUpperCase());
+    let tile = '<span class="tile ext lg" style="background:var(--accent-soft);color:var(--accent)">' + letter + "</span>";
+    if (it.icon && /^data:image\/(png|jpe?g|gif|webp|bmp|x-icon);/i.test(it.icon)) {
+      tile = '<span class="tile ext lg has-img"><img class="tile-img" src="' + esc(it.icon) + '" alt="" draggable="false" data-letter="' + letter + '"></span>';
+    }
+    const ver = it.version ? '<span class="chip mono">v' + esc(it.version) + "</span>" : "";
+    const off = on ? "" : '<span class="chip off-chip">Off</span>';
+    const desc = it.description ? '<span class="row-sub ext-desc">' + esc(it.description) + "</span>" : "";
+    const src = esc(it.source || "Extension");
+    const extId = esc(it.extId || "");
+    let acts = "";
+    if (it.optionsUrl) acts += '<button class="ext-link" type="button" data-act="ext-options" title="Open options page" aria-label="Open options for ' + name + '">' + I("settings") + "<span>Options</span></button>";
+    if (it.popupUrl) acts += '<button class="ext-link" type="button" data-act="ext-popup" title="Open popup as a tab" aria-label="Open popup for ' + name + '">' + I("external") + "<span>Popup</span></button>";
+    acts += '<button class="iconbtn danger" type="button" data-act="ext-remove" title="Remove extension" aria-label="Remove ' + name + '">' + I("trash") + "</button>";
+    return '<div class="row ext' + (on ? "" : " off") + '" role="listitem" tabindex="0" style="--i:' + Math.min(i, 14) + '" data-id="' + esc(it.id) +
+      '" data-kind="extensions" data-options-url="' + esc(it.optionsUrl || "") + '" data-popup-url="' + esc(it.popupUrl || "") + '">' +
+      tile +
+      '<div class="row-main"><div class="title-line"><span class="row-title">' + name + "</span>" + ver + off + "</div>" + desc +
+      '<span class="row-sub"><span class="dom">' + src + '</span><span class="sep">·</span><span class="mono">' + extId + "</span></span></div>" +
+      '<div class="row-actions"><button class="ext-switch" type="button" role="switch" aria-checked="' + (on ? "true" : "false") + '" data-act="ext-toggle" title="' + (on ? "Turn off" : "Turn on") + '" aria-label="Enable ' + name + '"><span class="ext-knob"></span></button>' + acts + "</div></div>";
+  }
+
   function renderRow(it, kind, i) {
+    if (kind === "extensions") return renderExtRow(it, i);
     const title = esc(kind === "downloads" ? it.fileName : (it.title || it.domain || it.url));
     let subHtml = "";
     if (kind === "downloads") {
@@ -301,6 +339,7 @@
       history: { icon: "history", title: "No history yet", text: "Pages you visit will show up here, grouped by day. Nothing leaves this device." },
       bookmarks: { icon: "bookmark", title: "No bookmarks yet", text: "Star a page from the address bar, or press Ctrl+D, and it will be waiting here." },
       downloads: { icon: "download", title: "No downloads yet", text: "When you download a file, its progress and location will appear here." },
+      extensions: { icon: "puzzle", title: "No extensions yet", text: "Install one with a Chrome Web Store link above, or load an unpacked folder or .zip / .crx package. Extensions run in this space only." },
     }[kind];
     let title = meta.title, text = meta.text, iconName = meta.icon;
     if (filtered) {
@@ -320,8 +359,10 @@
           '<button class="btn ghost" data-empty="clear-filter">Open a new tab with Ctrl+T</button>';
       } else if (kind === "bookmarks") {
         actions = '<button class="btn" data-empty="to-history">' + I("history") + "Browse history</button>";
-      } else {
+      } else if (kind === "downloads") {
         actions = '<button class="btn" data-empty="open-folder">' + I("folder") + "Open downloads folder</button>";
+      } else if (kind === "extensions") {
+        actions = "";
       }
     }
     els.emptyActions.innerHTML = actions;
@@ -347,8 +388,8 @@
     wrap.hidden = false;
     els.empty.hidden = true;
 
-    if (kind === "downloads") {
-      // downloads are flat, newest first
+    if (kind === "downloads" || kind === "extensions") {
+      // downloads are flat, newest first; extensions are flat, by name
       wrap.innerHTML = visible.map(function (it, i) { return renderRow(it, kind, animate ? i : 0); }).join("");
     } else {
       const groups = bucketByDay(visible);
@@ -406,6 +447,34 @@
     if (actBtn) {
       e.stopPropagation();
       const act = actBtn.getAttribute("data-act");
+      if (kind === "extensions") {
+        if (act === "ext-toggle") {
+          const next = actBtn.getAttribute("aria-checked") !== "true";
+          actBtn.setAttribute("aria-checked", next ? "true" : "false");
+          actBtn.title = next ? "Turn off" : "Turn on";
+          row.classList.toggle("off", !next);
+          const titleLine = row.querySelector(".title-line");
+          if (titleLine) {
+            const offChip = titleLine.querySelector(".chip.off-chip");
+            if (next) {
+              if (offChip) offChip.remove();
+            } else if (!offChip) {
+              const chip = document.createElement("span");
+              chip.className = "chip off-chip";
+              chip.textContent = "Off";
+              titleLine.appendChild(chip);
+            }
+          }
+          post({ type: "internal", action: "toggleExtension", id: id, enabled: next });
+        } else if (act === "ext-options") {
+          post({ type: "internal", action: "openExtensionPage", url: row.getAttribute("data-options-url") });
+        } else if (act === "ext-popup") {
+          post({ type: "internal", action: "openExtensionPage", url: row.getAttribute("data-popup-url") });
+        } else if (act === "ext-remove") {
+          animateOutAndPost(row, { type: "internal", action: "removeExtension", id: id });
+        }
+        return;
+      }
       if (act === "open-new") post({ type: "internal", action: "open", url: row.getAttribute("data-url"), newTab: true });
       else if (act === "delete") animateOutAndPost(row, { type: "internal", action: "deleteHistory", id: id });
       else if (act === "remove") animateOutAndPost(row, { type: "internal", action: "removeBookmark", id: id });
@@ -418,21 +487,37 @@
       else if (act === "show-dl") post({ type: "internal", action: "showDownload", id: id });
       return;
     }
-    if (kind === "downloads") return;
+    if (kind === "downloads" || kind === "extensions") return;
     post({ type: "internal", action: "open", url: row.getAttribute("data-url") });
   });
 
   els.list.addEventListener("dblclick", function (e) {
     const row = e.target.closest(".row");
-    if (!row || row.getAttribute("data-kind") !== "downloads") return;
-    if (e.target.closest("[data-act]")) return;
-    post({ type: "internal", action: "openDownload", id: row.getAttribute("data-id") });
+    if (!row || e.target.closest("[data-act]")) return;
+    const kind = row.getAttribute("data-kind");
+    if (kind === "downloads") {
+      post({ type: "internal", action: "openDownload", id: row.getAttribute("data-id") });
+    } else if (kind === "extensions") {
+      const url = row.getAttribute("data-options-url") || row.getAttribute("data-popup-url");
+      if (url) post({ type: "internal", action: "openExtensionPage", url: url });
+    }
   });
 
   els.list.addEventListener("keydown", function (e) {
     const row = e.target.closest(".row");
     if (!row || e.target !== row) return;
     const kind = row.getAttribute("data-kind");
+    if (kind === "extensions") {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        const sw = row.querySelector('[data-act="ext-toggle"]');
+        if (sw) sw.click();
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        animateOutAndPost(row, { type: "internal", action: "removeExtension", id: row.getAttribute("data-id") });
+      }
+      return;
+    }
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       if (kind === "downloads") post({ type: "internal", action: "openDownload", id: row.getAttribute("data-id") });
@@ -455,6 +540,71 @@
     else if (kind === "open-folder") post({ type: "internal", action: "openDownloadsFolder" });
   });
 
+  // ── extensions toolbar ────────────────────────────────────────
+  let extBusy = false;
+  function setExtStatus(kind, text) {
+    if (kind === "hide" || !text) {
+      els.extStatus.hidden = true;
+      els.extStatus.innerHTML = "";
+      els.extStatus.className = "ext-status";
+      return;
+    }
+    els.extStatus.hidden = false;
+    els.extStatus.className = "ext-status " + (kind === "ok" ? "ok" : kind === "error" ? "error" : "");
+    const ico = kind === "busy" ? '<span class="spinner"></span>' : I(kind === "ok" ? "check" : "alert");
+    els.extStatus.innerHTML = ico + "<span>" + esc(text) + "</span>";
+  }
+  function setExtBusy(busy, text) {
+    extBusy = !!busy;
+    els.extInstallBtn.disabled = extBusy;
+    els.extFolderBtn.disabled = extBusy;
+    els.extArchiveBtn.disabled = extBusy;
+    els.extInput.disabled = extBusy;
+    if (extBusy) setExtStatus("busy", text || "Working…");
+  }
+  function installFromInput() {
+    if (extBusy) return;
+    const value = els.extInput.value.trim();
+    if (!value) {
+      setExtStatus("error", "Paste a Chrome Web Store link or a 32-character extension ID.");
+      els.extInput.focus();
+      return;
+    }
+    setExtBusy(true, "Installing from the Chrome Web Store…");
+    post({ type: "internal", action: "installStore", input: value });
+  }
+  els.extInstallBtn.addEventListener("click", installFromInput);
+  els.extInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); installFromInput(); }
+    else if (e.key === "Escape") {
+      if (els.extInput.value) els.extInput.value = "";
+      if (!extBusy) setExtStatus("hide");
+    }
+  });
+  els.extFolderBtn.addEventListener("click", function () {
+    if (extBusy) return;
+    setExtStatus("busy", "Choose an unpacked extension folder in the dialog…");
+    post({ type: "internal", action: "installFolder" });
+  });
+  els.extArchiveBtn.addEventListener("click", function () {
+    if (extBusy) return;
+    setExtStatus("busy", "Choose a .zip or .crx package in the dialog…");
+    post({ type: "internal", action: "installArchive" });
+  });
+  function handleExtResult(msg) {
+    setExtBusy(false);
+    const ok = !!msg.ok;
+    const action = msg.action || "";
+    const text = msg.message || "";
+    if (ok) {
+      if (action === "install") { els.extInput.value = ""; setExtStatus("ok", text); }
+      else if (action === "remove") setExtStatus("ok", text);
+      else if (action === "toggle" || action === "dismiss") setExtStatus("hide");
+    } else {
+      setExtStatus("error", text || "Something went wrong.");
+    }
+  }
+
   // ── host payload ──────────────────────────────────────────────
   let pendingProgressTick = 0;
   function applyPayload(msg) {
@@ -466,7 +616,9 @@
     if (section === "downloads") { folder = msg.folder || ""; updateTabCounts(); }
 
     const nextItems = Array.isArray(msg.items) ? msg.items : [];
-    const nextSig = section + "|" + nextItems.map(function (x) { return x.id + ":" + x.state + ":" + (x.canOpen ? 1 : 0) + ":" + (x.fileName || x.title || ""); }).join(",");
+    const nextSig = section + "|" + nextItems.map(function (x) {
+      return x.id + ":" + x.state + ":" + (x.canOpen ? 1 : 0) + ":" + (x.enabled == null ? "" : x.enabled ? 1 : 0) + ":" + (x.fileName || x.title || x.name || "") + ":" + (x.version || "");
+    }).join(",");
 
     const isPatchOnly = sameSection && section === "downloads" && nextSig === signature && !query;
 
@@ -491,7 +643,7 @@
   }
 
   function updateTabCounts() {
-    [["history", "tabHistory"], ["bookmarks", "tabBookmarks"], ["downloads", "tabDownloads"]].forEach(function (pair) {
+    [["history", "tabHistory"], ["bookmarks", "tabBookmarks"], ["downloads", "tabDownloads"], ["extensions", "tabExtensions"]].forEach(function (pair) {
       const tab = document.getElementById(pair[1]);
       if (!tab) return;
       let badge = tab.querySelector(".seg-count");
@@ -513,14 +665,15 @@
     if (!msg || typeof msg !== "object") return;
     if (msg.type === "theme") window.NX.applyTheme(msg);
     else if (msg.type === "internal") applyPayload(msg);
+    else if (msg.type === "extResult") handleExtResult(msg);
   });
 
-  // keyboard shortcut hint for section switching: Ctrl+1/2/3
+  // keyboard shortcut hint for section switching: Ctrl+1/2/3/4
   document.addEventListener("keydown", function (e) {
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
-      if (e.key === "1" || e.key === "2" || e.key === "3") {
+      if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
         e.preventDefault();
-        const order = ["history", "bookmarks", "downloads"];
+        const order = ["history", "bookmarks", "downloads", "extensions"];
         const s = order[Number(e.key) - 1];
         if (s !== section) { location.hash = s; onSectionChange(s); }
       }

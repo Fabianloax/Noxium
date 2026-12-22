@@ -150,15 +150,19 @@ Built and compiling in Noxium:
   when a host truly has no icon (2026-12-22, see §6.2).
 - Original loading veil on top-level web navigations: orb mark, indeterminate 128×2 bar and the
   destination hostname; light/dark, CSP-safe, never flashes on fast pages (§6.1).
+- Browser-extension library in version 0.2.0: install from a Chrome Web Store link/ID, an
+  unpacked folder or a `.zip`/`.crx` package; per-space profiles; enable/disable, options/popup
+  as tabs, remove, restart persistence (§8, which also corrects §5.3).
 
 Deferred / not done in WebView2:
 - Automatic idle-tab hibernation timer (manual hibernate only for now; no memory-pressure signal
   exposed cheaply by WebView2).
 - Fluent overlay scrollbars on arbitrary web content (Chromium feature flag, unverified in
   WebView2; local pages already use slim custom scrollbars).
-- Chromium-level 13,000-bang catalogue, extension compatibility, native uBlock component.
-- Chrome Web Store extensions (Helium's proxy-download auto-install, §5.2) — WebView2 has no
-  extension loader; see §5.3 for what is and is not possible.
+- Chromium-level 13,000-bang catalogue, native uBlock component, Chrome Web Store browsing UI,
+  extension toolbar popups/side panels, extension auto-updates (§8.2 lists the platform limits).
+- Helium's consent-gated proxy auto-install on first run (Noxium never installs extensions on its
+  own; every install is an explicit user action).
 - Page area rounded top corners + hairline frame (left flat white; low visual payoff, skipped).
 
 ---
@@ -209,11 +213,17 @@ It is not a page-loading animation: it is Helium's onboarding page (`Welcome.sve
   also pinned in `extstore-fixups` and `components\helium_services\extension_ids.h`.
 - So Helium can offer one-click install because it is a Chromium fork with a webstore proxy.
 
-### 5.3 What WebView2 cannot do (stated honestly)
-Noxium runs on the Microsoft Edge WebView2 runtime, which exposes no Chrome extension API or
-loader: there is no way to install CRX/webstore extensions such as FDM, cookies.txt or Proton
-Pass into a WebView2 profile. Noxium therefore does **not** pretend to auto-install extensions.
-The onboarding/import flow remains original and functional for what WebView2 can do (import
+### 5.3 What WebView2 cannot do — corrected 2026-12-22
+The original text here said WebView2 "exposes no Chrome extension API or loader". That was
+**wrong** and is superseded by §8. WebView2 does load extensions: the environment option
+`CoreWebView2EnvironmentOptions.AreBrowserExtensionsEnabled = true` plus
+`CoreWebView2Profile.AddBrowserExtensionAsync(folder)` (SDK 1.0.3719.77, runtime
+159.0.4402.72). Noxium 0.2.0 uses that API and ships an extension library (§8).
+
+What remains true is narrower. WebView2 has no host UI for extension toolbar popups or side
+panels, no built-in store browsing, and no extension auto-update; Helium's one-click first-run
+proxy auto-install (a Chromium fork privilege) is still not replicated, and Noxium does not
+auto-install anything. The onboarding/import flow remains original and functional (import
 bookmarks/reading list, pick a search engine, choose a password-manager companion site, finish).
 
 ---
@@ -302,3 +312,198 @@ closing the setup tab marks setup complete. Settings → "Import bookmarks…" r
   bookmarks bar icons, library tiles, light/dark veil, favicons-off chrome).
 - Foreground was never changed (`fg_info()[0] == fg0` in every phase); only temp `--data`
   profiles were used; the user's real Helium profile was only read.
+
+---
+
+## 8. Browser extensions on WebView2 — research, correction and implementation (2026-12-22)
+
+Trigger: the user asked why the README said extensions can't load, whether the stack should
+change (e.g. to Rust), and whether Noxium could support extensions and be simpler to install.
+This section is the correction, the primary-source research, the probes, the implementation and
+the verification.
+
+### 8.1 Why the earlier claim was wrong, and why Rust would not help
+
+- The earlier "WebView2 cannot load extensions" statement (README, §5.3, lesson L-0104) was
+  written from the stale Learn feature-differences table and never checked against the SDK.
+- The SDK assembly (Microsoft.Web.WebView2 1.0.3719.77) and Learn API reference document
+  `CoreWebView2EnvironmentOptions.AreBrowserExtensionsEnabled` and
+  `CoreWebView2Profile.AddBrowserExtensionAsync(folder)`, plus
+  `GetBrowserExtensionsAsync`, `CoreWebView2BrowserExtension.EnableAsync(bool)`, `.RemoveAsync()`,
+  `.Id`, `.Name`, `.IsEnabled`. Learn API pages checked 2026-12-22 (page timestamp 2026-12-14):
+  - https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2profile.addbrowserextensionasync
+  - https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2environmentoptions.arebrowserextensionsenabled
+  - https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/browser-features (table is
+    stale: it lists extensions as unavailable; API reference + runtime behaviour win)
+- Runtime probe `ExtProbe.exe` (off-screen WPF, temp profile) confirmed extensions load and run
+  with runtime 159.0.4402.72.
+- **Stack question:** a Rust rewrite (wry/tauri or similar) still wraps the system WebView2 on
+  Windows, so it would inherit exactly the same extension API and limits — a lot of work for zero
+  new capability. Only embedding a full Chromium engine (CEF, Electron) changes the picture; that
+  adds 150–250 MB+ installs, higher RAM use, and a second browser engine for Noxium to ship and
+  patch, and Electron still supports only a subset of Chrome extensions. Staying on
+  C# WPF + WebView2 and building the extension library on the real API was the right trade.
+  Installation was made simple instead by shipping a self-contained portable zip (README).
+
+### 8.2 API facts and platform limits (primary sources)
+
+- `AreBrowserExtensionsEnabled` defaults to `false`; it must be set to `true` consistently for
+  every environment opened on the same profile folder, otherwise environment creation fails with
+  `HRESULT_FROM_WIN32(ERROR_INVALID_STATE)`.
+- `AddBrowserExtensionAsync(folder)` takes a folder containing `manifest.json` at its top level.
+  Extension metadata is limited to `Id`, `Name`, `IsEnabled`, `EnableAsync`, `RemoveAsync`.
+  There is **no** API for action popups, side panels, toolbar buttons, extension settings pages
+  or a store installer.
+- Changing files inside an installed extension folder makes WebView2 drop the extension from the
+  profile, so Noxium always loads from its own stable copy, never from the user's folder.
+  Installs persist inside the WebView2 profile; calling `AddBrowserExtensionAsync` again on the
+  same folder reinstalls it.
+- Two extensions are present in a fresh profile by default and are never listed or touched:
+  `dgiklkfkllikcanfonkcabmbdfmgleag` (Microsoft Clipboard Extension) and
+  `mhjfbmdgcfjbbpaeojofohoefgiehjai` (Microsoft Edge PDF Viewer).
+- **Store identity:** a Chrome Web Store CRX3 header carries proofs; proof[1] contains the
+  294-byte DER SPKI public key, and field 10000 carries the 16-byte crx_id. Injecting the public
+  key into the unpacked copy's `manifest.json` as `"key": base64(SPKI)` makes WebView2 derive the
+  real store ID (`sha256(key)`, first 16 bytes, hex nibbles mapped 0–15 → a–p). Verified:
+  `ddkjiahejlhfcafbddmgiahcphecmpfh` = uBlock Origin Lite, `eimadpbcbfnmbkopoojfekhnkhdbieeh` =
+  Dark Reader.
+- CRX download endpoint (Chrome UA):
+  `https://clients2.google.com/service/update2/crx?response=redirect&prodversion=<ver>&acceptformat=crx2,crx3&x=<urlencoded "id=<ext_id>&uc">`
+  returns HTTP 200 CRX3. Zip offset is `12 + uint32LE(data[8:12])` for CRX3 and
+  `16 + keyLen + sigLen` for CRX2.
+- Known platform limits (GitHub `MicrosoftEdge/WebView2Feedback`):
+  - #5805 (open, 2026-11-11): host app cannot show extension side panel (`chrome.sidePanel`) or
+    the action popup; extension pages can only be hosted as regular tabs
+    (`chrome-extension://<id>/…`).
+  - #4627 (closed, 2024-06-14): no API to manage extension settings.
+  - #3694: no direct Chrome Web Store install flow; Edge Add-ons refuses non-Edge browsers.
+  - #5113: newly added extensions staying disabled — fixed in runtime ≥ 135.0.3163.0.
+  - #3728: extension pages are navigable; extension DevTools panels are missing.
+
+### 8.3 Empirical probes (2026-12-22, `%TEMP%\opencode\nox_ext_probe\ExtProbe.exe`, throwaway profiles)
+
+- Tiny local extension `ext_simple` loaded; localized name (`__MSG_extName__`) resolved; its
+  content script injected a marker element (`simple-ok`).
+- `chrome-extension://<id>/options.html` and `/popup.html` opened and rendered as normal tabs.
+- Store CRXs extracted and loaded with real names: uBlock Origin Lite 2026.1218.1630 (popup
+  `popup.html`, options `dashboard.html`), Dark Reader 4.9.135 (popup `ui/popup/index.html`,
+  options_ui), Bitwarden 2026.11.2 (popup `popup/index.html`). With the key-injection step,
+  WebView2 reported the genuine store IDs for uBO Lite and Dark Reader.
+- `EnableAsync(false/true)` worked and persisted across environment restarts.
+- Dark Reader effect confirmed on `https://example.com/` after a restart: no manual hook, the
+  extension restyled the page (`data-darkreader-scheme="dark"`, body background
+  `rgb(24, 26, 27)`, text `rgb(232, 230, 227)`). `localhost` was not darkened because Dark
+  Reader excludes it by default.
+- uBlock Origin Lite loaded and persisted, but in-page filtering was not demonstrated in the
+  probe (it gates filtering per site through its popup/permissions); the docs say so instead of
+  overclaiming.
+
+### 8.4 Noxium implementation (v0.2.0)
+
+- `src\ExtensionService.cs` — index `<data>\extensions.json`; managed copies
+  `<data>\extensions\<key>\` (`key` = real extension ID or `loc-<12hex>`); `.stage-*` work dirs
+  cleaned at startup; per-extension `Spaces` map (`spaceId → enabled`); CRX2/CRX3 header parser,
+  key injection, CRX/ZIP extraction with zip-slip rejection and 220 MB / 12,000-entry caps;
+  `_locales/__MSG_*__` name/description resolution; options/popup/icon extraction (icon inlined
+  as data URL ≤ 160 KB); per-space sync semaphore; `SyncProfileAsync` never throws; add/enable/
+  remove roll back the index on failure; atomic index writes; built-in runtime extensions never
+  listed or removed; `ParseStoreId` accepts any store URL text or bare 32-char ID.
+- `src\MainWindow.Extensions.cs` — store/folder/package installs scoped to the tab's space,
+  toggle, remove, open extension page as a new tab (`chrome-extension://` URLs only and only for
+  an extension installed in that space), `extResult` messages, toasts; one operation at a time
+  per space; native `OpenFolderDialog` / `OpenFileDialog` pickers.
+- `Assets\Web\internal.html` + `js\internal.js` + `css\internal.css` — Extensions tab (fourth
+  tab in the library, Ctrl+1–4): install panel (input + Install + Load folder… + Load .zip /
+  .crx…), honest note about WebView2's tab-hosted popup/options; rows with icon/letter tile,
+  name, version chip, Off chip, description, source, extension ID, enable switch, Options/Popup
+  links, remove; filter across name/description/version/ID; empty vs no-match states.
+- Navigation/plumbing: `AreBrowserExtensionsEnabled = true` in `GetEnvAsync`; per-tab
+  `SyncProfileAsync` before navigate; `noxium://extensions` routed in Chrome/Panels/Dialogs/
+  CommandPalette; `BuildInternalJson("extensions", spaceId)`; internal messages accepted only
+  from local Noxium pages (`IsLocalPhysical`), so web and extension pages cannot drive installs.
+- Version 0.2.0; self-contained single-file win-x64 portable publish; release workflow
+  `.github/workflows/release.yml` (tag `v*` builds the zip on GitHub Actions and attaches it to
+  the GitHub Release).
+
+### 8.5 Verification (2026-12-22)
+
+**1. UI end-to-end — `Temp\opencode\t41_extensions.py`** (throwaway profile, focus-free over CDP;
+the foreground window was asserted unchanged at every phase and never moved):
+
+- First run: 42 PASS / 7 FAIL. Triage found three real bugs (fixed) and four wrong test assumptions:
+  - fixed: the `Off` chip did not appear on a host-confirmed disable (`internal.js` read a stale field);
+  - fixed: Escape in the filter box left the query/status behind — now clears the input and hides an
+    idle status;
+  - fixed: the host error path did not refresh internal pages (`PushInternalPages()` before
+    `SendExtResult`);
+  - test-side: extension options/popup pages are small SPA shells that fill in after `load` (assert
+    document ready + shell, not link count); the toggle check needed to poll `extensions.json` for the
+    host-confirmed `Spaces` value; the filter footer reads `1 item` / `2 items`; after a restart only
+    the restored active tab has a CDP target (lazy session restore), so the test selects the
+    Extensions tab first.
+- Second run after the fixes: **52 PASS / 0 FAIL** (`t41_results.log`), covering:
+  - P1 fresh launch → `setup.html`; `openInternal(extensions)` → `internal.html#extensions` with the
+    4 library tabs, empty state copy and all install controls enabled.
+  - P2 install Dark Reader from its bare store ID: busy state, row (name, version chip v4.9.135,
+    description, "Chrome Web Store", ID, data-URL icon loaded, switch on), Options/Popup buttons,
+    status "Installed Dark Reader", footer "1 item", `extensions.json` record, managed copy at
+    `<data>\extensions\eimadpbcbfnmbkopoojfekhnkhdbieeh\`, injected `"key"` in the copied manifest;
+    Options and Popup open as regular tabs and render the Dark Reader "settings" SPA shell.
+  - P3 install uBlock Origin Lite from a full `chromewebstore.google.com` URL (v2026.1218.1630);
+    both persisted; footer "2 items".
+  - P4 real effect: example.com under Dark Reader ON has `data-darkreader-scheme=dark`, body
+    `rgb(24, 26, 27)`; switch OFF → row switch off + `Off` chip + `extensions.json` `Spaces=false`
+    + example.com loads unstyled; ON again → dark again.
+  - P5 remove uBlock via the trash button: row gone, status "Removed uBlock Origin Lite", managed
+    folder deleted, index holds only Dark Reader.
+  - P6 validation & chrome: invalid input keeps the text and shows an error; empty input is rejected
+    without a busy state; Escape clears the status; switching to Downloads hides the install panel and
+    switching back restores it; the filter keeps matching rows (`1 item`), shows "No matches — 0 of 1
+    shown" otherwise, and clearing restores the row.
+  - P7 restart with the same profile: example.com is darkened again with no reinstall; `state.json`
+    restores the tabs (incl. `noxium://extensions` and the Dark Reader popup/help tabs); the Extensions
+    library renders the persisted Dark Reader row (on, icon loaded) from `extensions.json`.
+  - Screenshots: `shots\t41_ext_empty.png`, `t41_ext_darkreader.png`, `t41_ext_final.png`.
+- Re-run after the local-key fix in §8.5.2 (debug build): same 52 checks (see `t41_run3_stdout.log`).
+
+**2. Service-level harness — `Temp\opencode\nox_svc_probe`** (off-screen WPF window, two throwaway
+profiles mirroring two spaces, links `src\ExtensionService.cs` directly): **23 PASS / 0 FAIL**, covering
+the local install paths behind the native pickers, which the CDP test cannot drive focus-free:
+
+- unpacked folder install (`Source = "Unpacked folder"`, `__MSG_*__` name resolved, version,
+  options/popup pages, stable `loc-…` key, stored copy + `extensions.json`, WebView2-assigned ID);
+- signed CRX install from disk keeps the real store ID (`eimadpbcbfnmbkopoojfekhnkhdbieeh`) and
+  `Source = "CRX package"`; ZIP install (`Source = "ZIP package"`); a folder without `manifest.json`,
+  non-package files and missing files are rejected with their messages;
+- the first version of the harness caught a real bug: installing the *same* keyless folder/ZIP twice
+  created a second `loc-…` copy and a second live extension. Fixed by deriving the local key
+  deterministically (SHA-256 of the normalized folder path / package bytes) and matching existing
+  records by key too. Re-run: re-installing the same folder/ZIP in the same space is rejected as
+  "already installed in this space"; in another space it attaches the existing record;
+- space isolation with two profiles: Dark Reader toggled off/on in space A only; removing the ZIP or
+  the shared folder from space B leaves space A's live profile and files untouched; `SyncProfileAsync`
+  on an empty space is a no-op that leaves the two WebView2 built-in extensions alone; a fresh
+  `ExtensionService` on the same data dir reloads 3 records for space A / 0 for space B, and syncing
+  keeps all three enabled in the live profile without duplicates.
+
+**3. Portable release artifact** (`publish\` → `dist\Noxium-0.2.0-win-x64.zip`, 57,387,645 bytes,
+SHA-256 `B9AC22E2C85D7A8D47827069E5A23521F31F2139E926D8FADD9F64D5D2B7D4DC`; `Noxium.exe` 62,575,352
+bytes, SHA-256 `06C6FBF61D256C0B8084F16D3EE563A21E51D968BA4D4A1F45B8D89FF3C14E99`):
+
+- the zip contains only `Noxium.exe` + `Assets\` (22 files); the extracted `Noxium.exe` hash matches
+  the published one;
+- `Temp\opencode\t_portable.py`: extracted to a fresh folder, launched with a throwaway `--data`
+  (focus-free; foreground restored to the user's app after launch and asserted unchanged after the
+  CDP checks), the first-run `setup.html` renders from the extracted `Assets\` (2 stylesheets, fonts
+  loaded, SVG orb), `openInternal(extensions)` opens `internal.html#extensions` and the Extensions
+  library renders its empty state; `state.json` + `WebView2\` are written under `--data`; the exe
+  carries version 0.2.0. Result: 15 PASS / 0 FAIL.
+- Both test scripts launch throwaway profiles only; no real browser profile is read or written.
+
+**Known verification gaps:**
+- The native "Load folder…" / "Load .zip / .crx…" file pickers in the WPF UI are not clicked by an
+  automated test (native dialogs need the real foreground); the service methods behind them are the
+  ones exercised by the harness above, and the picker callbacks only pass the chosen path through.
+- uBlock Origin Lite installs, persists and toggles, but in-page filtering was not verified (it asks
+  for site permissions through its popup).
+- The GitHub Actions release workflow is exercised by the `v0.2.0` tag run, not locally.

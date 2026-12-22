@@ -89,7 +89,7 @@
                                 <TextBlock Style="{StaticResource Sec}" Text="About"/>
                                 <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Padding="14,12">
                                     <StackPanel>
-                                        <TextBlock Text="Noxium 0.1.0" FontFamily="{DynamicResource UiFont}" FontWeight="SemiBold" FontSize="13"/>
+                                        <TextBlock Text="Noxium 0.2.0" FontFamily="{DynamicResource UiFont}" FontWeight="SemiBold" FontSize="13"/>
                                         <TextBlock Style="{StaticResource RowDesc}" Text="A calm, fast browser for Windows. Built on .NET 10 and the Microsoft Edge WebView2 runtime that ships with Windows 11."/>
                                         <TextBlock Style="{StaticResource RowDesc}" Margin="0,8,0,0" Text="Local-first by design: no account, no sync, no telemetry. Tabs, notes and history live in a folder on this PC."/>
                                     </StackPanel>

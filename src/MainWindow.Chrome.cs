@@ -117,7 +117,8 @@ public partial class MainWindow
         q.StartsWith("file://", StringComparison.OrdinalIgnoreCase) ||
         q.StartsWith("about:", StringComparison.OrdinalIgnoreCase) ||
         q.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ||
-        q.StartsWith("view-source:", StringComparison.OrdinalIgnoreCase);
+        q.StartsWith("view-source:", StringComparison.OrdinalIgnoreCase) ||
+        q.StartsWith("chrome-extension://", StringComparison.OrdinalIgnoreCase);
 
     string SearchUrlFor(string q) =>
         SearchEngines.Get(S.SearchEngine).UrlTemplate.Replace("{q}", Uri.EscapeDataString(q));
@@ -136,6 +137,7 @@ public partial class MainWindow
                 "" or "newtab" => "",
                 "bookmarks" => "noxium://bookmarks",
                 "downloads" => "noxium://downloads",
+                "extensions" => "noxium://extensions",
                 "setup" or "welcome" => "noxium://setup",
                 "import" => "noxium://import",
                 _ => "noxium://history",
@@ -622,7 +624,7 @@ public partial class MainWindow
 
     void OpenInternal(string section)
     {
-        if (section is not ("history" or "bookmarks" or "downloads")) section = "history";
+        if (section is not ("history" or "bookmarks" or "downloads" or "extensions")) section = "history";
         var url = "noxium://" + section;
         var a = Active;
         if (a != null && a.Url.Equals(url, StringComparison.OrdinalIgnoreCase))

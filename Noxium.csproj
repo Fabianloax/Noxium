@@ -10,7 +10,7 @@
     <AssemblyName>Noxium</AssemblyName>
     <RootNamespace>Noxium</RootNamespace>
     <ApplicationIcon>Assets\noxium.ico</ApplicationIcon>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>Noxium</Product>
     <Description>Noxium — the quiet browser for Windows.</Description>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

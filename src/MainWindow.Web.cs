@@ -26,6 +26,7 @@ public partial class MainWindow
     readonly Dictionary<string, BookmarkSource> _setupFileSource = new();
 
     FaviconService _favicons = null!;
+    ExtensionService _extensions = null!;
     readonly Dictionary<string, List<string>> _faviconLinks = new();
     readonly HashSet<string> _faviconWarmed = new(StringComparer.OrdinalIgnoreCase);
     readonly DispatcherTimer _iconPushTimer = new() { Interval = TimeSpan.FromMilliseconds(220) };
@@ -39,7 +40,8 @@ public partial class MainWindow
         Directory.CreateDirectory(folder);
         var opts = new CoreWebView2EnvironmentOptions
         {
-            EnableTrackingPrevention = S.TrackingPrevention
+            EnableTrackingPrevention = S.TrackingPrevention,
+            AreBrowserExtensionsEnabled = true,
         };
         task = CoreWebView2Environment.CreateAsync(null, folder, opts);
         _envTasks[key] = task;
@@ -54,7 +56,7 @@ public partial class MainWindow
             var sec = logical[9..].Trim('/').ToLowerInvariant();
             if (sec == "setup") return SetupPhysical;
             if (sec == "import") return SetupPhysical + "?mode=import";
-            if (sec is not ("history" or "bookmarks" or "downloads")) sec = "history";
+            if (sec is not ("history" or "bookmarks" or "downloads" or "extensions")) sec = "history";
             return InternalPhysical + "#" + sec;
         }
         return logical;
@@ -74,7 +76,7 @@ public partial class MainWindow
         {
             var i = url.IndexOf('#');
             var sec = i >= 0 ? url[(i + 1)..].Trim('/').ToLowerInvariant() : "history";
-            if (sec is not ("history" or "bookmarks" or "downloads")) sec = "history";
+            if (sec is not ("history" or "bookmarks" or "downloads" or "extensions")) sec = "history";
             return "noxium://" + sec;
         }
         return url;
@@ -84,7 +86,7 @@ public partial class MainWindow
     {
         if (!logical.StartsWith("noxium://", StringComparison.OrdinalIgnoreCase)) return "history";
         var sec = logical[9..].Trim('/').ToLowerInvariant();
-        return sec is "bookmarks" or "downloads" or "setup" or "import" ? sec : "history";
+        return sec is "bookmarks" or "downloads" or "extensions" or "setup" or "import" ? sec : "history";
     }
 
     static bool IsLocalPhysical(string? url) =>
@@ -183,6 +185,11 @@ public partial class MainWindow
         tab.AttachCore(core);
         tab.IsAsleep = false;
         ConfigureCore(tab, env);
+
+        // Make the space's profile match the installed extension list before the first navigation,
+        // so content scripts are active from the very first page load.
+        try { await _extensions.SyncProfileAsync(tab.SpaceId, core.Profile); } catch { }
+        if (tab.IsDisposed) return;
 
         var target = PhysicalUrl(tab.Url);
         try { core.Navigate(target); } catch { }
@@ -929,7 +936,7 @@ public partial class MainWindow
                         else if (page == "internal")
                         {
                             var sec = JStr(root, "section") ?? "history";
-                            if (sec is not ("history" or "bookmarks" or "downloads")) sec = "history";
+                            if (sec is not ("history" or "bookmarks" or "downloads" or "extensions")) sec = "history";
                             _internalSection[tab.Id] = sec;
                             PushInternal(tab, sec);
                         }
@@ -941,7 +948,7 @@ public partial class MainWindow
                 case "section":
                     {
                         var sec = JStr(root, "section") ?? "history";
-                        if (sec is not ("history" or "bookmarks" or "downloads")) sec = "history";
+                        if (sec is not ("history" or "bookmarks" or "downloads" or "extensions")) sec = "history";
                         _internalSection[tab.Id] = sec;
                         PushInternal(tab, sec);
                         break;
@@ -950,7 +957,7 @@ public partial class MainWindow
                     HandleNewTabMessage(tab, root);
                     break;
                 case "internal":
-                    HandleInternalMessage(tab, root);
+                    if (IsLocalPhysical(e.Source)) HandleInternalMessage(tab, root);
                     break;
                 case "glance":
                     {
@@ -1025,7 +1032,7 @@ public partial class MainWindow
                 case "openInternal":
                     {
                         var sec = JStr(root, "section") ?? "history";
-                        _ = NavigateTabAsync(tab, "noxium://" + (sec is "bookmarks" or "downloads" ? sec : "history"));
+                        _ = NavigateTabAsync(tab, "noxium://" + (sec is "bookmarks" or "downloads" or "extensions" ? sec : "history"));
                         break;
                     }
                 case "settings":
@@ -1276,12 +1283,33 @@ public partial class MainWindow
         var core = tab.Core;
         if (core == null) return;
         SendTheme(core);
-        var payload = BuildInternalJson(section);
+        var payload = BuildInternalJson(section, tab.SpaceId);
         try { core.PostWebMessageAsJson(payload); } catch { }
     }
 
-    string BuildInternalJson(string section)
+    string BuildInternalJson(string section, string? spaceId = null)
     {
+        if (section == "extensions")
+        {
+            var sid = spaceId ?? _space.Id;
+            var items = _extensions.ListForSpace(sid).Select(e => new
+            {
+                id = e.Key,
+                key = e.Key,
+                extId = e.ExtensionId,
+                name = e.Name,
+                version = e.Version,
+                description = e.Description,
+                icon = e.Icon,
+                enabled = e.Spaces.TryGetValue(sid, out var on) && on,
+                optionsUrl = e.OptionsUrl,
+                popupUrl = e.PopupUrl,
+                source = e.Source,
+                storeId = e.StoreId,
+                installedAt = e.InstalledAt.ToString("o"),
+            }).ToArray();
+            return JsonOf(new { type = "internal", section, items, total = items.Length });
+        }
         if (section == "bookmarks")
         {
             var items = _store.Bookmarks.OrderByDescending(b => b.AddedAt).Select(b =>
@@ -1407,7 +1435,7 @@ public partial class MainWindow
             case "navigate":
                 {
                     var sec = JStr(root, "section") ?? "history";
-                    _ = NavigateTabAsync(tab, "noxium://" + (sec is "bookmarks" or "downloads" ? sec : "history"));
+                    _ = NavigateTabAsync(tab, "noxium://" + (sec is "bookmarks" or "downloads" or "extensions" ? sec : "history"));
                     break;
                 }
             case "settings":
@@ -1439,9 +1467,27 @@ public partial class MainWindow
             case "navigate":
                 {
                     var sec = JStr(root, "section") ?? "history";
-                    _ = NavigateTabAsync(tab, "noxium://" + (sec is "bookmarks" or "downloads" ? sec : "history"));
+                    _ = NavigateTabAsync(tab, "noxium://" + (sec is "bookmarks" or "downloads" or "extensions" ? sec : "history"));
                     break;
                 }
+            case "installStore":
+                _ = InstallExtensionFromStoreAsync(tab, JStr(root, "input") ?? "");
+                break;
+            case "installFolder":
+                PickExtensionFolder(tab);
+                break;
+            case "installArchive":
+                PickExtensionArchive(tab);
+                break;
+            case "toggleExtension":
+                _ = ToggleExtensionAsync(tab, JStr(root, "id") ?? "", JBool(root, "enabled"));
+                break;
+            case "removeExtension":
+                _ = RemoveExtensionAsync(tab, JStr(root, "id") ?? "");
+                break;
+            case "openExtensionPage":
+                OpenExtensionPage(tab, JStr(root, "url") ?? "");
+                break;
             case "deleteHistory":
                 {
                     var id = JStr(root, "id");

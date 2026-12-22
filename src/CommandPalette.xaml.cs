@@ -39,6 +39,7 @@ public partial class CommandPalette : Window
         new("history", "Open history", "See pages you've visited", "Ctrl+H", "History", "history visited pages"),
         new("bookmarks", "Open bookmarks", "Manage saved links", "Ctrl+Shift+O", "Bookmark", "bookmarks saved links manager"),
         new("downloads", "Open downloads", "See files you've downloaded", "Ctrl+J", "Download", "downloads files"),
+        new("extensions", "Open extensions", "Install and manage browser extensions", "", "Blocks", "extensions addons plugins chrome web store"),
         new("sidebar", "Fold or expand sidebar", "Give the page more room", "Ctrl+Shift+S", "PanelLeftClose", "sidebar fold collapse expand hide"),
         new("mute", "Mute or unmute this tab", "Silence audio in the current tab", "Ctrl+Shift+M", "Volume2", "mute audio sound silence"),
         new("reload", "Reload page", "Load the page again", "Ctrl+R", "RefreshCw", "reload refresh"),
