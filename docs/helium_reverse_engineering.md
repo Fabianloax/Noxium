@@ -599,11 +599,24 @@ support (§8).
   - `apksigner verify --print-certs`: verifies; signer `CN=Android Debug` (cert SHA-256
     `7319113fbe26c156db389f2483795e66092d5fd8d9d36ed58738711171448aa2` — a local debug key, not
     a release/Play key).
-  - `zipalign -c -p 4`: passes. Zip: 120 entries, two dex files (`classes.dex` 32.4 MB,
-    `classes2.dex` 8.4 MB), 10 bundled `.ttf` fonts, 4 ABIs of `libandroidx.graphics.path.so`.
+  - `zipalign -c -p 4`: passes. Zip: 120 entries, two dex files (`classes.dex` 30.9 MiB,
+    `classes2.dex` 8.0 MiB), 10 bundled `.ttf` fonts, 4 ABIs of `libandroidx.graphics.path.so`.
   - SHA-256 of the local APK: `E8FF6E966E065C2C5CE7102B4F78CD0398CEABA8152632CC7D50DB456FDFDDC3`
     (`dist\Noxium-0.2.0-android.apk`).
-- **CI:** CI_PLACEHOLDER
+- **CI:** `main` and tag `android-v0.2.0` pushed at commit `9227d0f`; GitHub Actions run
+  [52339073592](https://github.com/Fabianloax/Noxium/actions/runs/52339073592)
+  (`.github/workflows/android.yml`, `ubuntu-latest`, JDK 17 Temurin, Android SDK
+  `platforms;android-35` + `build-tools;34.0.0`, `./gradlew --no-daemon :app:assembleRelease
+  :app:testDebugUnitTest :app:lintRelease`) → **success** in 4m 33s (Gradle BUILD SUCCESSFUL in
+  4m 3s, 77 tasks; lint report written). The workflow created the public release
+  [Noxium 0.2.0 (Android)](https://github.com/Fabianloax/Noxium/releases/tag/android-v0.2.0)
+  (release id 501168892) with `Noxium-0.2.0-android.apk`: **11,354,063 bytes**, SHA-256
+  `6BE5F5BE32F38CD17FEE29DEA4770C2DDC39BC3022FDBFA4EE529011D5EE49A2` (GitHub asset digest), and
+  uploaded the Actions artifact `Noxium-android` (10,894,175 bytes).
+- **First CI attempt failed** (run 52338740251, commit `a8a1c85`): `android-actions/setup-android@v3`
+  runs `sdkmanager tools`, and the legacy `tools` package no longer exists on current runners
+  (`Warning: Failed to find package 'tools'`). Commit `9227d0f` dropped that action and calls the
+  runner's preinstalled `sdkmanager` directly; the `android-v0.2.0` tag was moved to `9227d0f`.
 
 **Known verification gaps (Android):**
 - No emulator, AVD or physical device existed on the development machine, so the app was never
