@@ -5,7 +5,8 @@ This file lists the third-party components bundled with the repository or refere
 
 ## Fonts — SIL Open Font License 1.1
 
-The following font files are bundled unmodified in `Assets\Fonts\` and `Assets\Web\fonts\`:
+The following font files are bundled unmodified in `Assets\Fonts\`, `Assets\Web\fonts\` and
+`android\app\src\main\res\font\` (the same families, static weights in the Android app):
 
 - **JetBrains Mono** — Copyright 2020 The JetBrains Mono Project Authors
   (https://github.com/JetBrains/JetBrainsMono)
@@ -141,6 +142,24 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 The .NET runtime and WPF are MIT-licensed by Microsoft and are required to build and run
 Noxium; they are not vendored in this repository.
+
+## Android app — Apache License 2.0
+
+The Android app in `android\` (a separate Gradle project) is built with the following free,
+open-source components, each licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). They are declared as dependencies in
+`android\app\build.gradle.kts` and bundled into the APK by the Android build tools:
+
+- **AndroidX / Jetpack** — `activity-compose`, `core-ktx`, `lifecycle-runtime-ktx`, Compose
+  (`ui`, `ui-graphics`, `ui-tooling-preview`, `foundation`, `animation`, `material3`,
+  `material-icons-extended`) — Copyright The Android Open Source Project.
+- **Kotlin standard library and kotlinx.coroutines** — Copyright JetBrains s.r.o. and contributors.
+- **Gson** — Copyright Google LLC.
+
+The Android Gradle Plugin and Kotlin Gradle plugin are build-time tools only and are not part of
+the APK. Web pages are rendered by the Android System WebView (Chromium; BSD-style and other
+open-source licenses) that ships with the device and is not vendored here. JUnit 4 (Eclipse Public
+License 1.0) is used for unit tests only.
 
 ## Helium
 

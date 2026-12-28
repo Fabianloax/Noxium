@@ -24,14 +24,68 @@ Windows 10. If it is ever missing, install the free Evergreen Runtime from
 > "Windows protected your PC" on first run. Choose **More info → Run anyway**, or build from source
 > below.
 
-Noxium is Windows 10/11 x64 only. Your profile lives in `%LOCALAPPDATA%\Noxium` unless you pass
-`--data <folder>`; nothing else on the machine is touched.
+Noxium for Windows is Windows 10/11 x64 only. Your profile lives in `%LOCALAPPDATA%\Noxium` unless
+you pass `--data <folder>`; nothing else on the machine is touched.
 
 ### First run
 
 Noxium opens a Welcome tab where you can import bookmarks from Chromium-based browsers or Edge
 (and close it if you'd rather start clean). DuckDuckGo is the default search engine, and the
 clock-only New Tab is one click away.
+
+## Android app (preview)
+
+`android\` contains a native **Kotlin + Jetpack Compose** companion for Android 8.0+ that carries
+Noxium's look, spaces and local-only data model to phones and tablets. It is a separate Gradle
+project, versioned with the desktop app, and its APK ships under its own release tag
+(`android-v0.2.0`).
+
+1. Download **`Noxium-0.2.0-android.apk`** from the
+   [Android v0.2.0 release](https://github.com/Fabianloax/Noxium/releases/tag/android-v0.2.0).
+2. Open the file on the device and allow installs from the app you downloaded it with when
+   Android asks (it is a direct APK, not a Play Store listing).
+3. It installs as **Noxium** (`com.noxium.browser`).
+
+What the preview includes:
+
+- **Spaces and tabs** with the desktop interaction model: a top space chip, a Spaces sheet to
+  add, rename, recolour or delete spaces, a bottom bar (Back, Forward, omnibox pill, tabs
+  button), a tab overview with per-space chips, and an omnibox sheet with local-only
+  suggestions (other open tabs, recent history, local `!bangs`, addresses, searches, matching
+  tabs/history/bookmarks — no network request is made to build the list).
+- **Clock-only New Tab**: Manrope / Space Grotesk typography, the greeting and date, a live
+  clock with a day-progress bar, and a per-space grid of pins (tap to open, long-press to edit
+  or remove, "+" to add).
+- **Native Compose pages** for `noxium://history`, `bookmarks`, `downloads`, `extensions`,
+  `settings` and `welcome`: history records only `http(s)` pages (a revisit within 45 s updates
+  the existing row, capped at 4,000 entries), bookmarks, downloads, search engine choice
+  (DuckDuckGo default), light / dark / system theme with the same accent palette as Windows,
+  and "Reopen tabs on launch".
+- **Real Android `WebView` tabs** kept in a per-activity pool, restored per space, with an
+  error card and Try again / New tab actions; http/https links from other apps open in Noxium.
+- **Downloads** through Android's `DownloadManager` into the app's external files folder, with
+  open (via `FileProvider`) and remove from the Downloads page.
+- **Local-only persistence** in the app's private storage (`state.json`, `history.json`,
+  `bookmarks.json`, `downloads.json`) with atomic writes and quarantining of corrupt files — no
+  account, no sync, no telemetry.
+
+### Honest Android limits
+
+- **No extensions.** On Windows, Noxium loads real Chrome extensions through WebView2. Android
+  System WebView (the Chromium-based engine that ships with Android and updates through the
+  Play Store) has **no browser-extension API**, so the Android app cannot install or run Chrome
+  extensions; its Extensions page says so plainly. Use the Windows build when you need them.
+- **Preview build, debug-signed.** The APK is signed with the standard Android debug key so it
+  can be installed without a paid signing service or secrets. Expect "unknown developer"
+  warnings, and switching to a differently signed build later needs an uninstall first.
+- **Verification is build-level, not device-level.** The project was compiled, unit-tested and
+  linted on the author's machine (JDK 17, Android SDK 35, build-tools 34.0.0, Gradle 8.10.2);
+  32 JVM unit tests cover URL resolution, `!bangs`, suggestions and formatting. No
+  emulator or physical device was available, so on-device behaviour — WebView rendering, soft
+  keyboard/IME in the omnibox, `DownloadManager`, rotation and process death — is compiled and
+  statically inspected but **has not been run on a device yet**. Treat it as a preview.
+- No extension, profile-import, find-in-page, reading-mode or sync features on Android; the UI
+  and strings live in the APK (English only for now).
 
 ## Extensions
 
@@ -55,9 +109,10 @@ and its own extension list, so work and personal spaces stay separate. Installed
 stored under `<data dir>\extensions\` and listed in `<data dir>\extensions.json`.
 
 Verified in the 0.2.0 test run: installing Dark Reader and uBlock Origin Lite from their store
-IDs, loading unpacked folders and CRX/ZIP packages, toggling, removing, and restarting with
-extensions still active. Dark Reader was confirmed to actually restyle pages dark and to keep
-doing so after a restart.
+IDs in the app, toggling, removing, and restarting with extensions still active. Dark Reader was
+confirmed to actually restyle pages dark and to keep doing so after a restart. Unpacked folders,
+signed `.crx` and `.zip` packages, duplicate rejection and per-space isolation were verified at
+service level (the native file pickers themselves are not clicked by automated tests).
 
 ### Honest extension limits (WebView2)
 
@@ -92,17 +147,35 @@ dotnet build .\Noxium.csproj -v q -nologo
 dotnet publish .\Noxium.csproj -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
   -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o publish
+
+# run with an isolated profile (recommended for testing)
+.\bin\Debug\net10.0-windows\Noxium.exe --data "$env:TEMP\noxium_verify"
 ```
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which publishes the portable zip on
 GitHub Actions and attaches it to the release. You can also run the workflow manually from the
 Actions tab to get a zip artifact.
 
-Run with an isolated profile (recommended for testing):
+### Build the Android app
+
+Requirements: JDK 17 and an Android SDK with **platform 35** and **build-tools 34.0.0** (set
+`ANDROID_HOME`, or write the SDK path to `android\local.properties` as
+`sdk.dir=...`). No Android Studio is needed. From `android\`:
 
 ```powershell
-.\bin\Debug\net10.0-windows\Noxium.exe --data "$env:TEMP\noxium_verify"
+# in android\
+.\gradlew.bat :app:assembleRelease :app:testDebugUnitTest :app:lintRelease
+# -> app\build\outputs\apk\release\app-release.apk
 ```
+
+Add `--offline` if the Gradle cache is already populated (lint is the one task that needs its
+own tooling artefact cached; without it, run at least once online). Pushing an `android-v*` tag runs
+`.github/workflows/android.yml` (Linux runner, JDK 17, Android SDK 35), which builds the APK,
+runs the unit tests and lint, uploads `Noxium-<version>-android.apk` as an artifact and attaches
+it to the matching release. The desktop `v*` workflow is not triggered by `android-v*` tags.
+
+The release build type is signed with the local debug keystore on purpose (no secrets, no paid
+signing) and is not minified yet.
 
 ## Layout
 
@@ -117,9 +190,16 @@ Run with an isolated profile (recommended for testing):
   bookmarks, downloads, extensions), `setup.html` (first-run welcome / import tab), shared
   light-first CSS/JS.
 - `Assets\` — app icon set generated by `tools\make_icon.py`.
+- `android\` — the Android companion as a standalone Gradle project (Kotlin 2.0.21, AGP 8.7.3,
+  Jetpack Compose BOM 2024.12.01, Gradle 8.10.2): `app\src\main\java\com\noxium\browser\`
+  (`MainActivity.kt`, `browser\BrowserState.kt` for tabs/spaces/WebView pool, `core\` for
+  `!bangs`, URL resolution, suggestions and formatting, `data\` for Gson-backed local storage,
+  `ui\` for the Compose screens, overlays and theme tokens), bundled fonts in
+  `app\src\main\res\font\`, and JVM unit tests in `app\src\test\`.
 - `docs\helium_reverse_engineering.md` — evidence log, measured geometry, token mapping, the
   deep dive on Helium's first-run intro + auto-installed extensions, the Noxium loading
-  veil/favicon/setup-tab designs, the extension research/correction and the verification log.
+  veil/favicon/setup-tab designs, the extension research/correction, the Android build notes
+  and the verification log.
 
 ## Features (short)
 
@@ -169,5 +249,6 @@ Run with an isolated profile (recommended for testing):
 Noxium is released under the [MIT License](LICENSE). Copyright (c) 2026 FabianLoax.
 
 Third-party components bundled with or referenced by the project — JetBrains Mono, Manrope and
-Space Grotesk (SIL Open Font License 1.1) and the Microsoft.Web.WebView2 SDK (BSD-style license) —
-are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Space Grotesk (SIL Open Font License 1.1), the Microsoft.Web.WebView2 SDK (BSD-style license) and
+the Android app's AndroidX / Compose, Kotlin, coroutines and Gson dependencies (Apache License
+2.0) — are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

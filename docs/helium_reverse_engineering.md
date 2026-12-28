@@ -507,3 +507,112 @@ bytes, SHA-256 `06C6FBF61D256C0B8084F16D3EE563A21E51D968BA4D4A1F45B8D89FF3C14E99
 - uBlock Origin Lite installs, persists and toggles, but in-page filtering was not verified (it asks
   for site permissions through its popup).
 - The GitHub Actions release workflow is exercised by the `v0.2.0` tag run, not locally.
+
+## 9. Android companion (2026-12-22 → 2026-12-28)
+
+Goal: a native Android replica of Noxium's quiet light-first look and local-only model, built from
+scratch in `android\` (separate Gradle project, package `com.noxium.browser`, versionName 0.2.0).
+Original code only — no Helium code, assets, copy or images are involved.
+
+### 9.1 Toolchain (all free)
+
+| Piece | Version / choice |
+| --- | --- |
+| Language / UI | Kotlin 2.0.21 + Jetpack Compose (BOM 2024.12.01, Material3, `material-icons-extended` 1.7.6) |
+| Build | Gradle 8.10.2 wrapper, Android Gradle Plugin 8.7.3, JDK 17 (Eclipse Temurin) |
+| SDK | `compileSdk`/`targetSdk` 35, `minSdk` 26 (Android 8.0+), `buildToolsVersion` 34.0.0 |
+| Libraries | `activity-compose` 1.9.3, `core-ktx` 1.15.0, `lifecycle-runtime-ktx` 2.8.7, `kotlinx-coroutines-android` 1.9.0, Gson 2.10.1 |
+| Engine | Android System WebView (`android.webkit.WebView`) supplied by the device — no Play Services, no GMS, no paid SDK |
+| Tests | JUnit 4.13.2 JVM unit tests (no Robolectric / instrumented device tests) |
+
+The release build type is signed with the standard local debug keystore (no secrets, no paid
+signing) and is not minified. Dependencies were resolved once and all later builds ran
+`--offline`. No emulator or physical device was available on the development machine (the SDK
+install has `platforms;android-35`, `build-tools;34.0.0` and `platform-tools` only).
+
+### 9.2 What was built
+
+- **One `ComponentActivity`** (`MainActivity.kt`) with `enableEdgeToEdge()` (light status/nav bar
+  icons follow the in-app theme — per
+  <https://developer.android.com/develop/ui/layout/edge-to-edge>), `configChanges` for
+  orientation/screen size/uiMode so rotation does not recreate the WebView pool,
+  `singleTask` + `VIEW` intent filter for `http`/`https` links, and `onBackInvokedCallback`.
+- **`browser\BrowserState.kt`** — the single state holder: persisted model + WebView pool +
+  Compose-observable state. Each tab gets a `WebView` lazily when first shown (restored background
+  tabs stay light until selected); one `FrameLayout` host is attached/detached from an
+  `AndroidView`. WebView policy: JavaScript and DOM storage on (cookies persist across restarts),
+  file/content access off, `setSupportMultipleWindows(false)`, permission requests denied by
+  default, safe browsing on, mixed content never allowed, no algorithmic darkening
+  (`setAlgorithmicDarkeningAllowed(false)` on API 33+, `setForceDark(FORCE_DARK_OFF)` on 29–32 —
+  web pages keep their own colours), a desktop user-agent toggle per tab, `WebChromeClient` for
+  progress/title/favicon, `WebViewClient` for main-frame error cards (subresource errors ignored),
+  external `Intent`s for non-`http(s)` schemes, and `RenderProcessGone` recovery.
+- **`core\`** — pure-Kotlin ports of the desktop logic, unit-tested on the JVM: `Bangs.kt`
+  (offline `!bangs`), `SearchEngines.kt`, `UrlResolver.kt` (input → New Tab / `noxium://` /
+  address / search; `LooksLikeUrl` rules), `Suggestions.kt` (local-only suggestion list),
+  `Format.kt` (byte sizes, clock/day percentage, greeting, date, relative badges, download
+  status, file-name sanitisation).
+- **`data\`** — Gson-backed `Store` in `filesDir`: `state.json` (settings, spaces, tabs, pins,
+  active ids), `history.json` (http/s only, 45 s revisit collapse, cap 4,000), `bookmarks.json`,
+  `downloads.json`. Writes go through a temp file + rename; corrupt JSON is copied to
+  `*.corrupt-<ticks>` and replaced. Every loaded string/list is null-sanitised because Gson can
+  bypass Kotlin's non-null constructors via `Unsafe`. Downloads marked `inprogress` become
+  `interrupted` on load.
+- **`ui\`** — Compose screens using Noxium's token set (`Theme.kt`: light/dark palettes, seven
+  accents, 12-colour tile palette, light/dark status-bar icons), bundled Manrope / Space Grotesk
+  / JetBrains Mono, and the original `NoxOrb` brand mark: `WelcomeScreen`, `BrowserChrome` with
+  `TopBar` / `BottomBar`, clock-only `NewTabScreen` with pin grid, internal screens (History,
+  Bookmarks, Downloads, Extensions, Settings, Welcome), overlays (`OmniboxOverlay` with
+  `imePadding`, `TabsOverlay`, `SpacesOverlay`, `MenuOverlay`), and `SpaceEditorDialog` /
+  `PinEditorDialog` (bare section names are normalised to `noxium://…`).
+- **Downloads** go through Android's `DownloadManager` into the app's external files directory and
+  are opened with a `FileProvider` (`${applicationId}.files`) or removed from the Downloads page.
+
+### 9.3 Platform honesty — extensions on Android
+
+Android System WebView — the Chromium-based engine that ships with Android and updates through
+the Play Store — exposes **no browser-extension API**; there is no Android equivalent of
+WebView2's `AreBrowserExtensionsEnabled` / `AddBrowserExtensionAsync`. The Android app therefore
+cannot install or run Chrome extensions, and its Extensions page says so explicitly ("Extensions
+live on the desktop") rather than faking a library. Desktop Noxium keeps its WebView2 extension
+support (§8).
+
+### 9.4 Verification
+
+- **JVM unit tests:** `:app:testDebugUnitTest` → 32 tests, 0 failures, 0 errors:
+  `BangsTest` 6, `UrlResolverTest` 9, `FormatTest` 7, `SuggestionsTest` 10.
+- **Release build:** `:app:assembleRelease` succeeded (`app-release.apk`, 11,354,063 bytes).
+  Local Gradle builds on this machine were unusually slow (the full build took 48 minutes;
+  Kotlin compilation fell back to running without the Kotlin daemon after a timeout) but exited 0.
+- **Lint:** `:app:lintRelease` → BUILD SUCCESSFUL, **0 errors, 9 warnings** (all informational:
+  `FORCE_DARK_OFF` is an inlined API 29 constant used only behind a `Build.VERSION.SDK_INT`
+  check; `enableOnBackInvokedCallback` applies to API 33+ while minSdk is 26; newer
+  dependency versions exist; `allowBackup` is deprecated on Android 12+ without
+  `dataExtractionRules`; `mipmap-anydpi-v26` is redundant at minSdk 26; one unused colour
+  `window_bg_dark`). Lint was the one task that needed a download even though everything else
+  built `--offline`: `com.android.tools.lint:lint-gradle:31.7.3` was not in the Gradle cache, so
+  the first `--offline` lint run failed fast and the online re-run took 8m 12s.
+- **Static APK checks** (`build-tools\34.0.0`):
+  - `aapt2 dump badging`: package `com.noxium.browser`, versionCode 1, versionName 0.2.0,
+    minSdk 26, targetSdk 35, label `Noxium`, launchable activity
+    `com.noxium.browser.MainActivity`, native code for arm64-v8a / armeabi-v7a / x86 / x86_64.
+  - `apksigner verify --print-certs`: verifies; signer `CN=Android Debug` (cert SHA-256
+    `7319113fbe26c156db389f2483795e66092d5fd8d9d36ed58738711171448aa2` — a local debug key, not
+    a release/Play key).
+  - `zipalign -c -p 4`: passes. Zip: 120 entries, two dex files (`classes.dex` 32.4 MB,
+    `classes2.dex` 8.4 MB), 10 bundled `.ttf` fonts, 4 ABIs of `libandroidx.graphics.path.so`.
+  - SHA-256 of the local APK: `E8FF6E966E065C2C5CE7102B4F78CD0398CEABA8152632CC7D50DB456FDFDDC3`
+    (`dist\Noxium-0.2.0-android.apk`).
+- **CI:** CI_PLACEHOLDER
+
+**Known verification gaps (Android):**
+- No emulator, AVD or physical device existed on the development machine, so the app was never
+  launched at runtime: WebView rendering, Compose layout on real screen sizes, the soft
+  keyboard in the omnibox, `DownloadManager`/`FileProvider`, rotation, back-gesture handling,
+  process death and `VIEW` intent delivery are compiled and statically inspected only. Treat
+  the APK as a preview until it has been run on a device.
+- A debug keystore is generated per machine: the APK built by this local run and the one built
+  by GitHub Actions are signed with different debug keys, so one cannot be installed as an
+  update over the other (uninstall first). APK SHA-256 therefore differs per build.
+- The Android lint/unit-test tasks were the only quality gates available; there are no Compose UI
+  tests or instrumented tests in `android\app\src\androidTest`.
